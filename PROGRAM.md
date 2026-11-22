@@ -7,7 +7,7 @@
 **Πηγές:** [php.net/releases](https://www.php.net/releases/) · [php.watch](https://php.watch/versions) · [phptherightway.com](https://phptherightway.com) · [symfony.com/doc](https://symfony.com/doc/current/index.html)
 
 ## Εβδ. 1: PHP 8.0 – 8.1
-- [ ] [Μ1: Setup, `strict_types`, σύγχρονοι τύποι](week01/day01/README.md)
+- [x] [Μ1: Setup, `strict_types`, σύγχρονοι τύποι](week01/day01/README.md)
 - [ ] [Μ2: Named arguments, `match`, `?->`, νέες string functions](week01/day02/README.md)
 - [ ] [Μ3: Constructor promotion, `readonly`, `new` στις προεπιλογές](week01/day03/README.md)
 - [ ] [Μ4: Enums](week01/day04/README.md)
