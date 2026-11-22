@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 6 – Μέρα 5: Tests και console commands στο Symfony ✅</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week06/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/weekend/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 6 – Μέρα 5: Tests και console commands στο Symfony ✅</h1>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Τρία είδη tests</h3>
+<table>
+<thead>
+<tr>
+<th>Είδος</th>
+<th>Βάση</th>
+<th>Τι ελέγχει</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Unit</strong> (<code>TestCase</code>)</td>
+<td>PHPUnit σκέτο</td>
+<td>Services, value objects, λογική, χωρίς Symfony</td>
+</tr>
+<tr>
+<td><strong>Integration</strong> (<code>KernelTestCase</code>)</td>
+<td>Με container</td>
+<td>Services με πραγματικές εξαρτήσεις, repositories με βάση</td>
+</tr>
+<tr>
+<td><strong>Functional</strong> (<code>WebTestCase</code>)</td>
+<td>Ψεύτικος browser</td>
+<td>Ολόκληρες σελίδες: route → controller → Twig</td>
+</tr>
+</tbody></table>
+<h3>2. Βάση για τα tests</h3>
+<p><code>.env.test.local</code>:</p>
+<pre><code class="hljs language-dotenv">DATABASE_URL=&quot;mysql://root:root@db:3306/symfony?serverVersion=11.8.9-MariaDB&amp;charset=utf8mb4&quot;
+</code></pre><p>Το Doctrine προσθέτει αυτόματα <code>_test</code> στο όνομα, οπότε η βάση γίνεται <code>symfony_test</code>.</p>
+<pre><code class="hljs language-bash">php bin/console --<span class="hljs-built_in">env</span>=<span class="hljs-built_in">test</span> doctrine:database:create
+php bin/console --<span class="hljs-built_in">env</span>=<span class="hljs-built_in">test</span> doctrine:migrations:migrate -n
+php bin/console --<span class="hljs-built_in">env</span>=<span class="hljs-built_in">test</span> doctrine:fixtures:load -n
+</code></pre><p>💡 Το πακέτο <code>dama/doctrine-test-bundle</code> τυλίγει κάθε test σε transaction με rollback, ώστε η βάση να μένει καθαρή.</p>
+<h3>3. Functional test</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Bundle</span>\<span class="hljs-title">FrameworkBundle</span>\<span class="hljs-title">Test</span>\<span class="hljs-title">WebTestCase</span>;
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MovieControllerTest</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">WebTestCase</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">testTheListShowsMovies</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable">$client</span> = <span class="hljs-built_in">static</span>::<span class="hljs-title function_ invoke__">createClient</span>();
+        <span class="hljs-variable">$client</span>-&gt;<span class="hljs-title function_ invoke__">request</span>(<span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-string">&#x27;/movies&#x27;</span>);
+
+        <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertResponseIsSuccessful</span>();
+        <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertSelectorTextContains</span>(<span class="hljs-string">&#x27;h1&#x27;</span>, <span class="hljs-string">&#x27;Ταινίες&#x27;</span>);
+        <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertSelectorCount</span>(<span class="hljs-number">10</span>, <span class="hljs-string">&#x27;article&#x27;</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">testGuestsCannotAddMovies</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable">$client</span> = <span class="hljs-built_in">static</span>::<span class="hljs-title function_ invoke__">createClient</span>();
+        <span class="hljs-variable">$client</span>-&gt;<span class="hljs-title function_ invoke__">request</span>(<span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-string">&#x27;/movies/new&#x27;</span>);
+
+        <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertResponseRedirects</span>(<span class="hljs-string">&#x27;/login&#x27;</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">testAUserCanAddAMovie</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable">$client</span> = <span class="hljs-built_in">static</span>::<span class="hljs-title function_ invoke__">createClient</span>();
+        <span class="hljs-variable">$user</span> = <span class="hljs-built_in">static</span>::<span class="hljs-title function_ invoke__">getContainer</span>()-&gt;<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-title class_">UserRepository</span>::<span class="hljs-variable language_">class</span>)-&gt;<span class="hljs-title function_ invoke__">findOneBy</span>([<span class="hljs-string">&#x27;email&#x27;</span> =&gt; <span class="hljs-string">&#x27;test@example.com&#x27;</span>]);
+        <span class="hljs-variable">$client</span>-&gt;<span class="hljs-title function_ invoke__">loginUser</span>(<span class="hljs-variable">$user</span>);
+
+        <span class="hljs-variable">$client</span>-&gt;<span class="hljs-title function_ invoke__">request</span>(<span class="hljs-string">&#x27;GET&#x27;</span>, <span class="hljs-string">&#x27;/movies/new&#x27;</span>);
+        <span class="hljs-variable">$client</span>-&gt;<span class="hljs-title function_ invoke__">submitForm</span>(<span class="hljs-string">&#x27;Αποθήκευση&#x27;</span>, [
+            <span class="hljs-string">&#x27;movie[title]&#x27;</span> =&gt; <span class="hljs-string">&#x27;Creed III&#x27;</span>,
+            <span class="hljs-string">&#x27;movie[year]&#x27;</span> =&gt; <span class="hljs-number">2023</span>,
+        ]);
+
+        <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertResponseRedirects</span>();
+        <span class="hljs-variable">$client</span>-&gt;<span class="hljs-title function_ invoke__">followRedirect</span>();
+        <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertSelectorTextContains</span>(<span class="hljs-string">&#x27;h1&#x27;</span>, <span class="hljs-string">&#x27;Creed III&#x27;</span>);
+    }
+}
+</code></pre><h3>4. Console commands</h3>
+<pre><code class="hljs language-bash">php bin/console make:<span class="hljs-built_in">command</span> app:movies:import
+</code></pre><pre><code class="hljs language-php"><span class="hljs-meta">#[AsCommand</span>(<span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;app:movies:import&#x27;</span>, <span class="hljs-attr">description</span>: <span class="hljs-string">&#x27;Εισάγει ταινίες από CSV&#x27;</span>)<span class="hljs-meta">]</span>
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ImportMoviesCommand</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">Command</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> MovieImporter <span class="hljs-variable">$importer</span></span>)   // <span class="hljs-title">DI</span>, όπως παντού
+    </span>{
+        <span class="hljs-built_in">parent</span>::<span class="hljs-title function_ invoke__">__construct</span>();
+    }
+
+    <span class="hljs-keyword">protected</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">execute</span>(<span class="hljs-params">InputInterface <span class="hljs-variable">$input</span>, OutputInterface <span class="hljs-variable">$output</span></span>): <span class="hljs-title">int</span>
+    </span>{
+        <span class="hljs-variable">$io</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">SymfonyStyle</span>(<span class="hljs-variable">$input</span>, <span class="hljs-variable">$output</span>);
+        <span class="hljs-variable">$count</span> = <span class="hljs-variable language_">$this</span>-&gt;importer-&gt;<span class="hljs-title function_ invoke__">fromCsv</span>(<span class="hljs-variable">$input</span>-&gt;<span class="hljs-title function_ invoke__">getArgument</span>(<span class="hljs-string">&#x27;file&#x27;</span>));
+        <span class="hljs-variable">$io</span>-&gt;<span class="hljs-title function_ invoke__">success</span>(<span class="hljs-string">&quot;Εισήχθησαν <span class="hljs-subst">$count</span> ταινίες&quot;</span>);
+
+        <span class="hljs-keyword">return</span> <span class="hljs-title class_">Command</span>::<span class="hljs-variable constant_">SUCCESS</span>;
+    }
+}
+</code></pre><p>Το είδες ήδη στο task-tracker (εβδ. 3). Εδώ απλώς ζει μέσα στο Symfony.</p>
+<h3>5. Εργαλεία ποιότητας, όπως στην εβδ. 4</h3>
+<p>Τα PHPStan (με <code>phpstan/phpstan-symfony</code> και <code>phpstan/phpstan-doctrine</code>), Rector (<code>-&gt;withSymfonySets()</code>) και PHP CS Fixer (<code>@Symfony</code>) δουλεύουν όλα κανονικά.</p>
+<h3>6. Πού να πας μετά</h3>
+<ul>
+<li><strong>Messenger</strong>: εργασίες στο παρασκήνιο (emails, εισαγωγές) με queues</li>
+<li><strong>API Platform</strong>: REST / GraphQL APIs από entities</li>
+<li><strong>Symfony UX</strong>: Turbo, Stimulus, Live Components (δυναμικό UI χωρίς να γράψεις JS)</li>
+<li><a href="https://symfonycasts.com">SymfonyCasts</a>: τα καλύτερα tutorials</li>
+</ul>
+<h2>Άσκηση (40&#39;)</h2>
+<ol>
+<li>Βάση test, migrations, fixtures (με έναν χρήστη <code>test@example.com</code>).</li>
+<li>Unit test για ένα service σου (π.χ. <code>MovieRanking</code>), χωρίς Symfony.</li>
+<li>Functional: η λίστα φορτώνει, το <code>show</code> δείχνει τον σωστό τίτλο, και άγνωστο id δίνει 404.</li>
+<li>Functional: ο επισκέπτης στο <code>/movies/new</code> → redirect στο login.</li>
+<li>Functional: ο συνδεδεμένος χρήστης προσθέτει ταινία με <code>submitForm</code>, και κενός τίτλος → η φόρμα ξαναεμφανίζεται με μήνυμα λάθους (422).</li>
+<li><code>app:movies:import</code> που διαβάζει CSV (με τον generator της εβδ. 5!) και αποθηκεύει μέσω ενός service. Test με <code>CommandTester</code>.</li>
+<li>PHPStan με τα extensions του Symfony και του Doctrine, level 6+.</li>
+<li><strong>Bonus:</strong> <code>composer require symfony/messenger</code>, και στείλε το «καλωσόρισμα νέου χρήστη» ως message.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 6 – Μέρα 5&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week06/day05/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week06/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/weekend/index.html">Επόμενη →</a></footer>
+</body>
+</html>

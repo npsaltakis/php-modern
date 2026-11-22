@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 6 – Μέρα 3: Doctrine: entities, migrations, repositories 🗃️</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week06/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day04/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 6 – Μέρα 3: Doctrine: entities, migrations, repositories 🗃️</h1>
+<p>Το Doctrine ORM αντιστοιχίζει <strong>κλάσεις ↔ πίνακες</strong>. Γράφεις PHP objects και εκείνο φτιάχνει τα SQL.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Σύνδεση με τη βάση του ddev</h3>
+<p>Στο <code>projects/movies-symfony/.env.local</code> (όχι στο git!):</p>
+<pre><code class="hljs language-dotenv">DATABASE_URL=&quot;mysql://root:root@db:3306/symfony?serverVersion=11.8.9-MariaDB&amp;charset=utf8mb4&quot;
+</code></pre><pre><code class="hljs language-bash">php bin/console doctrine:database:create    <span class="hljs-comment"># φτιάχνει τη βάση «symfony»</span>
+</code></pre><h3>2. Entity</h3>
+<pre><code class="hljs language-bash">php bin/console make:entity Movie   <span class="hljs-comment"># ερωτήσεις: πεδία, τύποι, nullable</span>
+</code></pre><p>Βγάζει κάτι σαν αυτό (το καθαρίζουμε λίγο):</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">namespace</span> <span class="hljs-title class_">App</span>\<span class="hljs-title class_">Entity</span>;
+
+<span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Repository</span>\<span class="hljs-title">MovieRepository</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Doctrine</span>\<span class="hljs-title">ORM</span>\<span class="hljs-title">Mapping</span> <span class="hljs-keyword">as</span> <span class="hljs-title">ORM</span>;
+
+<span class="hljs-meta">#[ORM</span><span class="hljs-meta">\Entity</span>(<span class="hljs-attr">repositoryClass</span>: <span class="hljs-title class_">MovieRepository</span>::<span class="hljs-variable language_">class</span>)<span class="hljs-meta">]</span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Movie</span>
+</span>{
+    <span class="hljs-meta">#[ORM</span><span class="hljs-meta">\Id</span>, <span class="hljs-meta">ORM</span><span class="hljs-meta">\GeneratedValue</span>, <span class="hljs-meta">ORM</span><span class="hljs-meta">\Column</span><span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">private</span>(set) ?<span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span> = <span class="hljs-literal">null</span>;
+
+    <span class="hljs-meta">#[ORM</span><span class="hljs-meta">\Column</span>(<span class="hljs-attr">length</span>: <span class="hljs-number">255</span>)<span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$title</span>;
+
+    <span class="hljs-meta">#[ORM</span><span class="hljs-meta">\Column</span><span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$year</span>;
+
+    <span class="hljs-meta">#[ORM</span><span class="hljs-meta">\Column</span>(<span class="hljs-attr">enumType</span>: <span class="hljs-title class_">Genre</span>::<span class="hljs-variable language_">class</span>)<span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> Genre <span class="hljs-variable">$genre</span>;
+
+    <span class="hljs-meta">#[ORM</span><span class="hljs-meta">\Column</span>(<span class="hljs-attr">type</span>: <span class="hljs-string">&#x27;decimal&#x27;</span>, <span class="hljs-attr">precision</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">scale</span>: <span class="hljs-number">1</span>)<span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$rating</span> = <span class="hljs-string">&#x27;0.0&#x27;</span>;
+
+    <span class="hljs-meta">#[ORM</span><span class="hljs-meta">\ManyToOne</span>(<span class="hljs-attr">inversedBy</span>: <span class="hljs-string">&#x27;movies&#x27;</span>)<span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> ?Director <span class="hljs-variable">$director</span> = <span class="hljs-literal">null</span>;
+}
+</code></pre><ul>
+<li>Τα <strong>enums</strong> αποθηκεύονται κανονικά (<code>enumType</code>)</li>
+<li>Οι σχέσεις γράφονται με <code>ManyToOne</code>, <code>OneToMany</code>, <code>ManyToMany</code></li>
+<li>⚠️ Τα entities <strong>δεν</strong> είναι <code>final</code> ούτε <code>readonly</code>, γιατί το Doctrine φτιάχνει proxies και γράφει τα πεδία</li>
+</ul>
+<h3>3. Migrations</h3>
+<pre><code class="hljs language-bash">php bin/console make:migration              <span class="hljs-comment"># συγκρίνει entities ↔ βάση, γράφει το SQL</span>
+php bin/console doctrine:migrations:migrate <span class="hljs-comment"># το εκτελεί</span>
+</code></pre><p>Τα αρχεία στο <code>migrations/</code> <strong>μπαίνουν στο git</strong>. Είναι η ιστορία της βάσης σου (θυμάσαι το <code>001_create_movies.sql</code>;).</p>
+<h3>4. Αποθήκευση: EntityManager</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">use</span> <span class="hljs-title">Doctrine</span>\<span class="hljs-title">ORM</span>\<span class="hljs-title">EntityManagerInterface</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">create</span>(<span class="hljs-params">EntityManagerInterface <span class="hljs-variable">$em</span></span>): <span class="hljs-title">Response</span>
+</span>{
+    <span class="hljs-variable">$movie</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Movie</span>();
+    <span class="hljs-variable">$movie</span>-&gt;title = <span class="hljs-string">&#x27;Rocky&#x27;</span>;
+    <span class="hljs-variable">$movie</span>-&gt;year = <span class="hljs-number">1976</span>;
+    <span class="hljs-variable">$movie</span>-&gt;genre = <span class="hljs-title class_">Genre</span>::<span class="hljs-variable constant_">Drama</span>;
+
+    <span class="hljs-variable">$em</span>-&gt;<span class="hljs-title function_ invoke__">persist</span>(<span class="hljs-variable">$movie</span>);   <span class="hljs-comment">// «παρακολούθησέ το»</span>
+    <span class="hljs-variable">$em</span>-&gt;<span class="hljs-title function_ invoke__">flush</span>();           <span class="hljs-comment">// τώρα γράψε (όλα μαζί, σε transaction)</span>
+
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">redirectToRoute</span>(<span class="hljs-string">&#x27;movie_show&#x27;</span>, [<span class="hljs-string">&#x27;id&#x27;</span> =&gt; <span class="hljs-variable">$movie</span>-&gt;id]);
+}
+</code></pre><p>Για αλλαγή σε υπάρχον: το φέρνεις, αλλάζεις πεδία, και κάνεις <code>flush()</code>. Δεν χρειάζεται <code>persist</code>.</p>
+<h3>5. Repository</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// src/Repository/MovieRepository.php (το φτιάχνει το make:entity)</span>
+<span class="hljs-comment">/** <span class="hljs-doctag">@return</span> list&lt;Movie&gt; */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">topRated</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$limit</span> = <span class="hljs-number">10</span></span>): <span class="hljs-title">array</span>
+</span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">createQueryBuilder</span>(<span class="hljs-string">&#x27;m&#x27;</span>)
+        -&gt;<span class="hljs-title function_ invoke__">andWhere</span>(<span class="hljs-string">&#x27;m.rating &gt;= :min&#x27;</span>)
+        -&gt;<span class="hljs-title function_ invoke__">setParameter</span>(<span class="hljs-string">&#x27;min&#x27;</span>, <span class="hljs-number">7</span>)            <span class="hljs-comment">// πάντα parameters (ασφάλεια!)</span>
+        -&gt;<span class="hljs-title function_ invoke__">orderBy</span>(<span class="hljs-string">&#x27;m.rating&#x27;</span>, <span class="hljs-string">&#x27;DESC&#x27;</span>)
+        -&gt;<span class="hljs-title function_ invoke__">setMaxResults</span>(<span class="hljs-variable">$limit</span>)
+        -&gt;<span class="hljs-title function_ invoke__">getQuery</span>()
+        -&gt;<span class="hljs-title function_ invoke__">getResult</span>();
+}
+</code></pre><p>Έτοιμα: <code>find($id)</code>, <code>findAll()</code>, <code>findBy([&#39;genre&#39; =&gt; Genre::Drama], [&#39;year&#39; =&gt; &#39;DESC&#39;])</code>, <code>findOneBy([...])</code>.</p>
+<h3>6. Entity απευθείας στον controller</h3>
+<pre><code class="hljs language-php"><span class="hljs-meta">#[Route</span>(<span class="hljs-string">&#x27;/movies/{id}&#x27;</span>)<span class="hljs-meta">]</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">show</span>(<span class="hljs-params">Movie <span class="hljs-variable">$movie</span></span>): <span class="hljs-title">Response</span>   // το <span class="hljs-title">Symfony</span> κάνει <span class="hljs-title">find</span>(<span class="hljs-params"></span>), ή 404 μόνο του
+</span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">render</span>(<span class="hljs-string">&#x27;movie/show.html.twig&#x27;</span>, [<span class="hljs-string">&#x27;movie&#x27;</span> =&gt; <span class="hljs-variable">$movie</span>]);
+}
+</code></pre><h3>7. ⚠️ N+1 με το Doctrine</h3>
+<p>Οι σχέσεις φορτώνονται <strong>lazy</strong>: το <code>movie.director.name</code> σε loop κάνει ένα query ανά ταινία. Λύση: <code>-&gt;leftJoin(&#39;m.director&#39;, &#39;d&#39;)-&gt;addSelect(&#39;d&#39;)</code>. Ο profiler σού δείχνει πόσα queries έγιναν!</p>
+<h3>8. Fixtures: δοκιμαστικά δεδομένα</h3>
+<pre><code class="hljs language-bash">composer require --dev orm-fixtures
+php bin/console make:fixtures MovieFixtures
+php bin/console doctrine:fixtures:load
+</code></pre><h2>Άσκηση (40&#39;)</h2>
+<ol>
+<li><code>.env.local</code> με το <code>DATABASE_URL</code> και <code>doctrine:database:create</code>.</li>
+<li><code>enum Genre: string</code> στο <code>src/Enum/</code>.</li>
+<li>Entities <code>Movie</code> και <code>Director</code> με σχέση ManyToOne / OneToMany (με <code>make:entity</code>).</li>
+<li><code>make:migration</code> και <code>migrate</code>. Δες τους πίνακες με <code>ddev mysql -D symfony -e &quot;SHOW TABLES&quot;</code>.</li>
+<li>Fixtures με 3 σκηνοθέτες και 10 ταινίες.</li>
+<li>Άλλαξε το <code>MovieCatalog</code> της χτεσινής μέρας να χρησιμοποιεί το <code>MovieRepository</code>.</li>
+<li><code>show(Movie $movie)</code> με αυτόματη φόρτωση. Δοκίμασε άγνωστο id (404).</li>
+<li>Εμφάνισε σκηνοθέτη στη λίστα και δες στον profiler τα queries (N+1!). Διόρθωσέ το με join στο repository.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 6 – Μέρα 3&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week06/day03/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week06/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day04/index.html">Επόμενη →</a></footer>
+</body>
+</html>

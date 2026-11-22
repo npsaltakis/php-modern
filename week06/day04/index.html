@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 6 – Μέρα 4: Forms, validation, security 🛡️</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week06/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day05/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 6 – Μέρα 4: Forms, validation, security 🛡️</h1>
+<p>Τα πιο κουραστικά κομμάτια της εβδ. 5 (φόρμες, CSRF, validation, login), εδώ σε λίγες γραμμές.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Validation με attributes</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Component</span>\<span class="hljs-title">Validator</span>\<span class="hljs-title">Constraints</span> <span class="hljs-keyword">as</span> <span class="hljs-title">Assert</span>;
+
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Movie</span>
+</span>{
+    <span class="hljs-meta">#[ORM</span><span class="hljs-meta">\Column</span>(<span class="hljs-attr">length</span>: <span class="hljs-number">255</span>)<span class="hljs-meta">]</span>
+    <span class="hljs-meta">#[Assert\NotBlank</span>(<span class="hljs-attr">message</span>: <span class="hljs-string">&#x27;Ο τίτλος είναι υποχρεωτικός&#x27;</span>)<span class="hljs-meta">]</span>
+    <span class="hljs-meta">#[Assert\Length</span>(<span class="hljs-attr">max</span>: <span class="hljs-number">255</span>)<span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$title</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+
+    <span class="hljs-meta">#[ORM</span><span class="hljs-meta">\Column</span><span class="hljs-meta">]</span>
+    <span class="hljs-meta">#[Assert\Range</span>(<span class="hljs-attr">min</span>: <span class="hljs-number">1888</span>, <span class="hljs-attr">max</span>: <span class="hljs-number">2100</span>)<span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$year</span> = <span class="hljs-number">2000</span>;
+}
+</code></pre><p>Υπάρχουν και <code>Email</code>, <code>Url</code>, <code>Positive</code>, <code>Choice</code>, <code>UniqueEntity</code>, και δικά σου constraints.</p>
+<h3>2. Form type</h3>
+<pre><code class="hljs language-bash">php bin/console make:form MovieType Movie
+</code></pre><pre><code class="hljs language-php"><span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MovieType</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">AbstractType</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">buildForm</span>(<span class="hljs-params">FormBuilderInterface <span class="hljs-variable">$builder</span>, <span class="hljs-keyword">array</span> <span class="hljs-variable">$options</span></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable">$builder</span>
+            -&gt;<span class="hljs-title function_ invoke__">add</span>(<span class="hljs-string">&#x27;title&#x27;</span>, <span class="hljs-title class_">TextType</span>::<span class="hljs-variable language_">class</span>, [<span class="hljs-string">&#x27;label&#x27;</span> =&gt; <span class="hljs-string">&#x27;Τίτλος&#x27;</span>])
+            -&gt;<span class="hljs-title function_ invoke__">add</span>(<span class="hljs-string">&#x27;year&#x27;</span>, <span class="hljs-title class_">IntegerType</span>::<span class="hljs-variable language_">class</span>, [<span class="hljs-string">&#x27;label&#x27;</span> =&gt; <span class="hljs-string">&#x27;Χρονιά&#x27;</span>])
+            -&gt;<span class="hljs-title function_ invoke__">add</span>(<span class="hljs-string">&#x27;genre&#x27;</span>, <span class="hljs-title class_">EnumType</span>::<span class="hljs-variable language_">class</span>, [<span class="hljs-string">&#x27;class&#x27;</span> =&gt; <span class="hljs-title class_">Genre</span>::<span class="hljs-variable language_">class</span>, <span class="hljs-string">&#x27;label&#x27;</span> =&gt; <span class="hljs-string">&#x27;Είδος&#x27;</span>])
+            -&gt;<span class="hljs-title function_ invoke__">add</span>(<span class="hljs-string">&#x27;director&#x27;</span>, <span class="hljs-title class_">EntityType</span>::<span class="hljs-variable language_">class</span>, [<span class="hljs-string">&#x27;class&#x27;</span> =&gt; <span class="hljs-title class_">Director</span>::<span class="hljs-variable language_">class</span>, <span class="hljs-string">&#x27;choice_label&#x27;</span> =&gt; <span class="hljs-string">&#x27;name&#x27;</span>]);
+    }
+}
+</code></pre><h3>3. Στον controller</h3>
+<pre><code class="hljs language-php"><span class="hljs-meta">#[Route</span>(<span class="hljs-string">&#x27;/movies/new&#x27;</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;movie_new&#x27;</span>)<span class="hljs-meta">]</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">new</span>(<span class="hljs-params">Request <span class="hljs-variable">$request</span>, EntityManagerInterface <span class="hljs-variable">$em</span></span>): <span class="hljs-title">Response</span>
+</span>{
+    <span class="hljs-variable">$movie</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Movie</span>();
+    <span class="hljs-variable">$form</span> = <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">createForm</span>(<span class="hljs-title class_">MovieType</span>::<span class="hljs-variable language_">class</span>, <span class="hljs-variable">$movie</span>);
+    <span class="hljs-variable">$form</span>-&gt;<span class="hljs-title function_ invoke__">handleRequest</span>(<span class="hljs-variable">$request</span>);
+
+    <span class="hljs-keyword">if</span> (<span class="hljs-variable">$form</span>-&gt;<span class="hljs-title function_ invoke__">isSubmitted</span>() &amp;&amp; <span class="hljs-variable">$form</span>-&gt;<span class="hljs-title function_ invoke__">isValid</span>()) {
+        <span class="hljs-variable">$em</span>-&gt;<span class="hljs-title function_ invoke__">persist</span>(<span class="hljs-variable">$movie</span>);
+        <span class="hljs-variable">$em</span>-&gt;<span class="hljs-title function_ invoke__">flush</span>();
+        <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">addFlash</span>(<span class="hljs-string">&#x27;success&#x27;</span>, <span class="hljs-string">&#x27;Η ταινία αποθηκεύτηκε!&#x27;</span>);
+
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">redirectToRoute</span>(<span class="hljs-string">&#x27;movie_show&#x27;</span>, [<span class="hljs-string">&#x27;id&#x27;</span> =&gt; <span class="hljs-variable">$movie</span>-&gt;id]);   <span class="hljs-comment">// PRG</span>
+    }
+
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">render</span>(<span class="hljs-string">&#x27;movie/new.html.twig&#x27;</span>, [<span class="hljs-string">&#x27;form&#x27;</span> =&gt; <span class="hljs-variable">$form</span>]);
+}
+</code></pre><pre><code class="hljs language-twig"><span class="hljs-template-variable">{{ <span class="hljs-name">form</span>(form) }}</span><span class="language-xml">   </span><span class="hljs-comment">{# ή form_start / form_row / form_end για έλεγχο της εμφάνισης #}</span>
+</code></pre><p>✅ Αυτόματα: <strong>CSRF token</strong>, γέμισμα της φόρμας με τις παλιές τιμές, μηνύματα λάθους δίπλα στα πεδία, μετατροπή τύπων (string → int, enum, entity).</p>
+<h3>4. Security: χρήστες και login</h3>
+<pre><code class="hljs language-bash">php bin/console make:user              <span class="hljs-comment"># entity User με email και password</span>
+php bin/console make:security:form-login
+php bin/console make:migration &amp;&amp; php bin/console doctrine:migrations:migrate
+</code></pre><p>Δημιουργεί τα πάντα: firewall, login controller, template, logout. Τα passwords γίνονται hash αυτόματα (με <code>UserPasswordHasherInterface</code>).</p>
+<h3>5. Ποιος έχει πρόσβαση</h3>
+<pre><code class="hljs language-php"><span class="hljs-meta">#[IsGranted</span>(<span class="hljs-string">&#x27;ROLE_USER&#x27;</span>)<span class="hljs-meta">]</span>                       <span class="hljs-comment">// σε όλο τον controller ή σε μέθοδο</span>
+<span class="hljs-meta">#[Route</span>(<span class="hljs-string">&#x27;/movies/new&#x27;</span>)<span class="hljs-meta">]</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">new</span>(<span class="hljs-params"></span>): <span class="hljs-title">Response</span> </span>{}
+</code></pre><pre><code class="hljs language-yaml"><span class="hljs-comment"># config/packages/security.yaml</span>
+<span class="hljs-attr">access_control:</span>
+    <span class="hljs-bullet">-</span> { <span class="hljs-attr">path:</span> <span class="hljs-string">^/admin</span>, <span class="hljs-attr">roles:</span> <span class="hljs-string">ROLE_ADMIN</span> }
+</code></pre><pre><code class="hljs language-twig"><span class="hljs-template-tag">{%</span> <span class="hljs-name">if</span> <span class="hljs-name">is_granted</span>(<span class="hljs-string">&#x27;ROLE_USER&#x27;</span>) <span class="hljs-template-tag">%}</span><span class="language-xml">
+    <span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;</span></span></span><span class="hljs-template-variable">{{ <span class="hljs-name">path</span>(<span class="hljs-string">&#x27;movie_new&#x27;</span>) }}</span><span class="language-xml"><span class="hljs-tag"><span class="hljs-string">&quot;</span>&gt;</span>+ Νέα ταινία<span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span>
+    Γεια σου </span><span class="hljs-template-variable">{{ app.user.email }}</span><span class="language-xml"> · <span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;</span></span></span><span class="hljs-template-variable">{{ <span class="hljs-name">path</span>(<span class="hljs-string">&#x27;app_logout&#x27;</span>) }}</span><span class="language-xml"><span class="hljs-tag"><span class="hljs-string">&quot;</span>&gt;</span>Έξοδος<span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span>
+</span><span class="hljs-template-tag">{%</span> <span class="hljs-name">endif</span> <span class="hljs-template-tag">%}</span>
+</code></pre><p>Για σύνθετους κανόνες («μόνο ο δημιουργός μπορεί να σβήσει») υπάρχουν οι <strong>Voters</strong>.</p>
+<h3>6. Τι γλίτωσες σε σχέση με την εβδ. 5</h3>
+<p>CSRF, session regenerate, password hashing, «θυμήσου τις τιμές της φόρμας», μηνύματα λάθους, μετατροπές τύπων, access control: <strong>όλα έτοιμα και δοκιμασμένα</strong>.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<ol>
+<li>Validation attributes στο <code>Movie</code> (τίτλος, χρονιά, rating 0–10).</li>
+<li><code>make:form MovieType Movie</code> και προσαρμογή με labels στα ελληνικά, <code>EnumType</code>, <code>EntityType</code>.</li>
+<li>Routes <code>movie_new</code> και <code>movie_edit</code> (ίδια φόρμα), με flash μηνύματα στο layout.</li>
+<li>Δοκίμασε κενό τίτλο και χρονιά 1500: δες τα μηνύματα λάθους.</li>
+<li>Αφαίρεσε το CSRF token από τα DevTools και στείλε τη φόρμα. Τι γίνεται;</li>
+<li><code>make:user</code> και <code>make:security:form-login</code>. Φτιάξε χρήστη με εντολή (<code>make:command app:create-user</code> ή fixture με hasher).</li>
+<li><code>#[IsGranted(&#39;ROLE_USER&#39;)]</code> στα new / edit, και κουμπιά μόνο για συνδεδεμένους στο Twig.</li>
+<li><strong>Bonus:</strong> Voter <code>MovieVoter</code>: το «διαγραφή» μόνο για <code>ROLE_ADMIN</code>.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 6 – Μέρα 4&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week06/day04/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week06/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day05/index.html">Επόμενη →</a></footer>
+</body>
+</html>

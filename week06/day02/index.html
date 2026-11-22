@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 6 – Μέρα 2: Twig και services με autowiring 🧩</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week06/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day03/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 6 – Μέρα 2: Twig και services με autowiring 🧩</h1>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Twig: templates με αυτόματο escaping</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">render</span>(<span class="hljs-string">&#x27;movie/index.html.twig&#x27;</span>, [<span class="hljs-string">&#x27;movies&#x27;</span> =&gt; <span class="hljs-variable">$movies</span>]);
+</code></pre><pre><code class="hljs language-twig"><span class="hljs-comment">{# templates/movie/index.html.twig #}</span><span class="language-xml">
+</span><span class="hljs-template-tag">{%</span> <span class="hljs-name">extends</span> <span class="hljs-string">&#x27;base.html.twig&#x27;</span> <span class="hljs-template-tag">%}</span><span class="language-xml">
+
+</span><span class="hljs-template-tag">{%</span> <span class="hljs-name">block</span> title <span class="hljs-template-tag">%}</span><span class="language-xml">Ταινίες</span><span class="hljs-template-tag">{%</span> <span class="hljs-name">endblock</span> <span class="hljs-template-tag">%}</span><span class="language-xml">
+
+</span><span class="hljs-template-tag">{%</span> <span class="hljs-name">block</span> body <span class="hljs-template-tag">%}</span><span class="language-xml">
+    <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>Ταινίες (</span><span class="hljs-template-variable">{{ movies<span class="hljs-punctuation">|</span><span class="hljs-keyword">length</span> }}</span><span class="language-xml">)<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+
+    </span><span class="hljs-template-tag">{%</span> <span class="hljs-name">for</span> movie <span class="hljs-keyword">in</span> movies <span class="hljs-template-tag">%}</span><span class="language-xml">
+        <span class="hljs-tag">&lt;<span class="hljs-name">article</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;</span></span></span><span class="hljs-template-variable">{{ <span class="hljs-name">path</span>(<span class="hljs-string">&#x27;movie_show&#x27;</span>, {id: movie.id}) }}</span><span class="language-xml"><span class="hljs-tag"><span class="hljs-string">&quot;</span>&gt;</span></span><span class="hljs-template-variable">{{ movie.title }}</span><span class="language-xml"><span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span></span><span class="hljs-template-variable">{{ movie.year }}</span><span class="language-xml"> · ⭐ </span><span class="hljs-template-variable">{{ movie.rating<span class="hljs-punctuation">|</span><span class="hljs-keyword">number_format</span>(<span class="hljs-number">1</span>, <span class="hljs-string">&#x27;,&#x27;</span>) }}</span><span class="language-xml"><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+            </span><span class="hljs-template-tag">{%</span> <span class="hljs-name">if</span> movie.rating &gt;= <span class="hljs-number">8</span> <span class="hljs-template-tag">%}</span><span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>🔥 Top<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span></span><span class="hljs-template-tag">{%</span> <span class="hljs-name">endif</span> <span class="hljs-template-tag">%}</span><span class="language-xml">
+        <span class="hljs-tag">&lt;/<span class="hljs-name">article</span>&gt;</span>
+    </span><span class="hljs-template-tag">{%</span> <span class="hljs-name">else</span> <span class="hljs-template-tag">%}</span><span class="language-xml">
+        <span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span>Δεν υπάρχουν ταινίες.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    </span><span class="hljs-template-tag">{%</span> <span class="hljs-name">endfor</span> <span class="hljs-template-tag">%}</span><span class="language-xml">
+</span><span class="hljs-template-tag">{%</span> <span class="hljs-name">endblock</span> <span class="hljs-template-tag">%}</span>
+</code></pre><ul>
+<li><code>{{ }}</code> εμφανίζει τιμή <strong>με escaping αυτόματα</strong> (τέλος στο <code>e()</code>!), <code>{% %}</code> είναι λογική, <code>{# #}</code> σχόλιο</li>
+<li><code>movie.title</code> δοκιμάζει μόνο του property, <code>title()</code>, <code>getTitle()</code>, <code>isTitle()</code></li>
+<li>Filters: <code>|upper</code>, <code>|date(&#39;d/m/Y&#39;)</code>, <code>|length</code>, <code>|default(&#39;—&#39;)</code>, <code>|raw</code> (⚠️ χωρίς escaping, σπάνια!)</li>
+<li><code>path(&#39;route_name&#39;, {...})</code>: URLs από το <strong>όνομα</strong> του route, ποτέ καρφωτά</li>
+</ul>
+<h3>2. Layout με blocks</h3>
+<p><code>base.html.twig</code> με <code>{% block body %}{% endblock %}</code>, και κάθε σελίδα κάνει <code>{% extends %}</code>. Κοινά κομμάτια: <code>{% include &#39;movie/_card.html.twig&#39; with {movie: m} %}</code>.</p>
+<h3>3. Services: η δική σου λογική</h3>
+<p>Κάθε κλάση στο <code>src/</code> είναι <strong>αυτόματα service</strong> (<code>config/services.yaml</code>: <code>autowire: true</code>, <code>autoconfigure: true</code>).</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">namespace</span> <span class="hljs-title class_">App</span>\<span class="hljs-title class_">Service</span>;
+
+<span class="hljs-keyword">final</span> <span class="hljs-keyword">readonly</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MovieRanking</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> MovieRepository <span class="hljs-variable">$movies</span></span>) </span>{}
+
+    <span class="hljs-comment">/** <span class="hljs-doctag">@return</span> list&lt;Movie&gt; */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">top</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$limit</span> = <span class="hljs-number">5</span></span>): <span class="hljs-title">array</span> </span>{ <span class="hljs-comment">/* ... */</span> }
+}
+</code></pre><pre><code class="hljs language-php"><span class="hljs-comment">// Στον controller: το ζητάς και το παίρνεις</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">index</span>(<span class="hljs-params">MovieRanking <span class="hljs-variable">$ranking</span></span>): <span class="hljs-title">Response</span>
+</span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">render</span>(<span class="hljs-string">&#x27;movie/index.html.twig&#x27;</span>, [<span class="hljs-string">&#x27;movies&#x27;</span> =&gt; <span class="hljs-variable">$ranking</span>-&gt;<span class="hljs-title function_ invoke__">top</span>()]);
+}
+</code></pre><p>Αυτό είναι το <strong>autowiring</strong> της εβδ. 3, Μ5: το container διαβάζει τους τύπους του constructor και φτιάχνει όλο το δέντρο μόνο του.</p>
+<h3>4. Interfaces και ρυθμίσεις</h3>
+<pre><code class="hljs language-yaml"><span class="hljs-comment"># config/services.yaml</span>
+<span class="hljs-attr">services:</span>
+    <span class="hljs-string">App\Domain\PosterProvider:</span> <span class="hljs-string">&#x27;@App\Infrastructure\FakePosterProvider&#x27;</span>
+
+    <span class="hljs-string">App\Service\Greeter:</span>
+        <span class="hljs-attr">arguments:</span>
+            <span class="hljs-string">$siteName:</span> <span class="hljs-string">&#x27;%env(SITE_NAME)%&#x27;</span>   <span class="hljs-comment"># από το .env</span>
+</code></pre><p>Όταν <strong>μία</strong> κλάση υλοποιεί ένα interface, το Symfony το συνδέει μόνο του. Υπάρχει και το attribute <code>#[Autowire(&#39;%env(SITE_NAME)%&#39;)]</code> πάνω στην παράμετρο.</p>
+<pre><code class="hljs language-bash">php bin/console debug:container MovieRanking   <span class="hljs-comment"># πώς φτιάχνεται ένα service</span>
+php bin/console debug:autowiring Poster        <span class="hljs-comment"># τι μπορείς να ζητήσεις</span>
+</code></pre><h3>5. Controllers λεπτοί, services «χοντρά»</h3>
+<p>✅ Ο controller: διαβάζει το request → καλεί service → επιστρέφει response. Η λογική πάει στα services, όπου γίνεται test χωρίς HTTP.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<ol>
+<li><code>base.html.twig</code> με απλό CSS, μενού (Αρχική, Ταινίες), και <code>{% block body %}</code>.</li>
+<li><code>movie/index.html.twig</code> με <code>for</code> / <code>else</code>, <code>path()</code>, filters, και partial <code>_card.html.twig</code>.</li>
+<li><code>movie/show.html.twig</code>.</li>
+<li>Βάλε σε τίτλο ταινίας <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> και επιβεβαίωσε ότι το Twig το κάνει escape.</li>
+<li>Service <code>App\Service\MovieCatalog</code> με τις ταινίες (array προς το παρόν), μεθόδους <code>all()</code>, <code>find(int $id): ?Movie</code>, <code>byGenre(Genre $g)</code>. Ο controller το παίρνει με autowiring.</li>
+<li>Interface <code>PosterProvider</code> και <code>FakePosterProvider</code>. Χρησιμοποίησέ το μέσα στο <code>MovieCatalog</code>.</li>
+<li><code>SITE_NAME</code> στο <code>.env</code>, περασμένο σε service με <code>#[Autowire]</code>, και εμφανισμένο στο layout.</li>
+<li><strong>Bonus:</strong> δικό σου Twig filter <code>|stars</code> (8.1 → ★★★★☆) με <code>#[AsTwigFilter]</code> πάνω σε μέθοδο service.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 6 – Μέρα 2&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week06/day02/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week06/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day03/index.html">Επόμενη →</a></footer>
+</body>
+</html>

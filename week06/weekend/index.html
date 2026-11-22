@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 6 – Σαββατοκύριακο: Οι «Ταινίες» σε Symfony 🏁</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week06/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><span></span></header>
+<main><h1>Εβδ. 6 – Σαββατοκύριακο: Οι «Ταινίες» σε Symfony 🏁</h1>
+<p>Η τελευταία μέρα: ολοκληρώνεις την εφαρμογή σε Symfony και τη συγκρίνεις με τη δική σου της εβδ. 5.</p>
+<p><strong>Χρόνος:</strong> 1 ώρα · <strong>URL:</strong> <a href="https://symfony.php-modern.ddev.site">https://symfony.php-modern.ddev.site</a></p>
+<h2>1. Ολοκλήρωση (35&#39;)</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Λίστα με ταξινόμηση και φίλτρο είδους (QueryBuilder στο repository)</li>
+<li><input disabled="" type="checkbox"> Σελίδα ταινίας με σκηνοθέτη (χωρίς N+1: δες τον profiler)</li>
+<li><input disabled="" type="checkbox"> Προσθήκη, επεξεργασία και διαγραφή (η διαγραφή με POST + CSRF + Voter)</li>
+<li><input disabled="" type="checkbox"> Login / logout, και κουμπιά μόνο για συνδεδεμένους</li>
+<li><input disabled="" type="checkbox"> Flash μηνύματα, layout με Twig</li>
+<li><input disabled="" type="checkbox"> Τουλάχιστον 8 tests (unit + functional), πράσινα</li>
+<li><input disabled="" type="checkbox"> PHPStan (με τα Symfony / Doctrine extensions), CS Fixer</li>
+<li><input disabled="" type="checkbox"> <code>app:movies:import</code> για CSV</li>
+</ul>
+<h2>2. Σύγκριση (15&#39;)</h2>
+<p>Γράψε στο <code>week06/weekend/retro.md</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Χωρίς framework (εβδ. 5)</th>
+<th>Symfony</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Γραμμές κώδικα (<code>find src -name &#39;*.php&#39; | xargs wc -l</code>)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Χρόνος για τη φόρμα προσθήκης</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Ασφάλεια (CSRF, login)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Τι κατάλαβα <strong>καλύτερα</strong> επειδή το έφτιαξα πρώτα μόνος μου</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<h2>3. Αναδρομή των 6 εβδομάδων (10&#39;)</h2>
+<ul>
+<li>Ποιο feature της PHP 8.x θα χρησιμοποιείς <strong>σίγουρα</strong> στη δουλειά από αύριο;</li>
+<li>Ποια καλή πρακτική θα αλλάξει περισσότερο τον τρόπο που γράφεις;</li>
+<li>Τι θα εφαρμόσεις σε ένα <strong>υπάρχον</strong> project της δουλειάς; (Ιδέες: PHPStan level 1 με baseline, Rector για PHP 8, <code>strict_types</code> στα νέα αρχεία, tests στα πιο κρίσιμα σημεία)</li>
+<li>Τι θέλεις να μάθεις μετά; (Messenger, API Platform, Symfony UX, Laravel για σύγκριση, DDD)</li>
+</ul>
+<h2>Τι έμαθες</h2>
+<p><strong>PHP 8.0–8.5:</strong> τύποι (union, DNF, never, standalone) · named arguments · <code>match</code> · <code>?-&gt;</code> · constructor promotion · <code>readonly</code> (properties και classes) · enums · first-class callables · attributes · <code>#[\Override]</code> · typed constants · property hooks · asymmetric visibility · <code>array_find</code> &amp; co · pipe <code>|&gt;</code> · <code>clone</code> with · <code>#[\NoDiscard]</code> · URI extension</p>
+<p><strong>Πρακτικές:</strong> Composer και PSR-4 · PER / CS Fixer · exceptions · interfaces και composition · dependency injection · clean code · SOLID · DRY / KISS / YAGNI · PHPUnit · PHPStan · Rector · CI · PDO και repositories · OWASP βασικά · front controller και router · design patterns · Xdebug και profiling</p>
+<p><strong>Symfony:</strong> routing · controllers · Twig · services και autowiring · Doctrine · migrations · forms · validation · security · tests · console</p>
+<h2>Κλείσιμο</h2>
+<p>Τσέκαρε το <strong>τελευταίο</strong> κουτάκι 🏁 και κάνε <code>git add .</code>, <code>git commit -m &quot;🎓 Τέλος: Σύγχρονη PHP σε 6 εβδομάδες&quot;</code>, <code>git push</code>.</p>
+<p><strong>Συγχαρητήρια! Από την PHP «του παλιού καιρού» σε PHP 8.5, με tests, στατική ανάλυση και Symfony.</strong> 🐘🚀</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week06/weekend/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week06/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><span></span></footer>
+</body>
+</html>

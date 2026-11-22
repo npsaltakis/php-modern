@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 5 – Σαββατοκύριακο: Μικρή web app «Ταινίες» χωρίς framework 🎬</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week05/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day01/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 5 – Σαββατοκύριακο: Μικρή web app «Ταινίες» χωρίς framework 🎬</h1>
+<p>Ενώνεις όλη την εβδομάδα: router, controllers, PDO, repository, ασφάλεια, patterns. Την επόμενη εβδομάδα θα φτιάξεις <strong>την ίδια</strong> σε Symfony, και θα δεις τι σου γλιτώνει το framework.</p>
+<p><strong>Χρόνος:</strong> 1 ώρα · <strong>URL:</strong> <a href="https://movies.php-modern.ddev.site">https://movies.php-modern.ddev.site</a></p>
+<h2>Λειτουργίες</h2>
+<ul>
+<li><input disabled="" type="checkbox"> <code>GET /</code>: λίστα ταινιών με ταξινόμηση (<code>?sort=rating|year|title</code>, Strategy) και φίλτρο είδους (<code>?genre=drama</code>, enum)</li>
+<li><input disabled="" type="checkbox"> <code>GET /movies/{id}</code>: σελίδα ταινίας (404 αν δεν υπάρχει)</li>
+<li><input disabled="" type="checkbox"> <code>GET /movies/new</code> + <code>POST /movies</code>: φόρμα προσθήκης, μόνο για συνδεδεμένους</li>
+<li><input disabled="" type="checkbox"> <code>GET /login</code>, <code>POST /login</code>, <code>POST /logout</code></li>
+</ul>
+<h2>Ελέγχος ποιότητας</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Όλα τα αιτήματα περνούν από το <code>public/index.php</code></li>
+<li><input disabled="" type="checkbox"> Prepared statements παντού</li>
+<li><input disabled="" type="checkbox"> <code>e()</code> σε <strong>κάθε</strong> έξοδο στα templates</li>
+<li><input disabled="" type="checkbox"> CSRF token σε <strong>κάθε</strong> POST φόρμα</li>
+<li><input disabled="" type="checkbox"> <code>password_hash</code> / <code>password_verify</code> και <code>session_regenerate_id</code> στο login</li>
+<li><input disabled="" type="checkbox"> Validation με DTO <code>CreateMovieRequest</code> και μηνύματα λάθους στη φόρμα (με τις παλιές τιμές συμπληρωμένες)</li>
+<li><input disabled="" type="checkbox"> Post / Redirect / Get μετά από επιτυχές POST (για να μην ξαναστέλνεται η φόρμα με F5)</li>
+<li><input disabled="" type="checkbox"> Controllers με DI (repository, auth) από έναν μικρό container</li>
+<li><input disabled="" type="checkbox"> Κεντρικός exception handler: φιλική σελίδα 500, λεπτομέρειες στο log</li>
+<li><input disabled="" type="checkbox"> Tests: router (404/405), validation, <code>InMemoryMovieRepository</code></li>
+<li><input disabled="" type="checkbox"> PHPStan max, CS Fixer</li>
+</ul>
+<h2>Δομή</h2>
+<pre><code class="hljs">projects/movies-web/
+├── public/index.php
+├── config/ (container.php, routes.php)
+├── src/
+│   ├── Http/ (Router, Request, Response, Csrf)
+│   ├── Controller/
+│   ├── Domain/ (Movie, Genre, MovieRepository)
+│   ├── Infrastructure/ (PdoMovieRepository, Database)
+│   └── Auth/
+├── templates/
+├── migrations/
+└── tests/
+</code></pre><h2>Για σκέψη (κράτα σημειώσεις για την επόμενη εβδομάδα)</h2>
+<p>Γράψε τι σου πήρε τον <strong>περισσότερο</strong> χρόνο: router, φόρμες, validation, ασφάλεια, DI; Αυτά ακριβώς τα δίνει έτοιμα το Symfony.</p>
+<h2>Κλείσιμο</h2>
+<p>Τσέκαρε το Σ/Κ και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 5 – Σ/Κ: Ταινίες χωρίς framework&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week05/weekend/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week05/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day01/index.html">Επόμενη →</a></footer>
+</body>
+</html>

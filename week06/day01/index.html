@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 6 – Μέρα 1: Symfony: εγκατάσταση, δομή, controllers, routing 🎼</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week05/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day02/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 6 – Μέρα 1: Symfony: εγκατάσταση, δομή, controllers, routing 🎼</h1>
+<p>Όλα όσα έφτιαξες με το χέρι την εβδ. 5 (front controller, router, DI, Request / Response) τα δίνει έτοιμα το Symfony, γραμμένα από χιλιάδες ανθρώπους και δοκιμασμένα σε production.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39; · <strong>URL:</strong> <a href="https://symfony.php-modern.ddev.site">https://symfony.php-modern.ddev.site</a></p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Εγκατάσταση (μέσα στο <code>ddev ssh</code>)</h3>
+<pre><code class="hljs language-bash"><span class="hljs-built_in">cd</span> projects
+composer create-project symfony/skeleton movies-symfony
+<span class="hljs-built_in">cd</span> movies-symfony
+composer require twig orm form validator security asset
+composer require --dev maker phpunit/phpunit symfony/browser-kit symfony/css-selector
+</code></pre><p>Το <strong>skeleton</strong> είναι ελάχιστο, και προσθέτεις μόνο ό,τι χρειάζεσαι. Τα ονόματα <code>twig</code>, <code>orm</code>, <code>maker</code> είναι <strong>aliases</strong> του Symfony Flex, που κατεβάζει τα πακέτα <strong>και</strong> τα ρυθμίζει μόνο του (recipes).</p>
+<p>Το ddev είναι ήδη ρυθμισμένο: το <a href="https://symfony.php-modern.ddev.site">https://symfony.php-modern.ddev.site</a> δείχνει στο <code>projects/movies-symfony/public/</code>.</p>
+<h3>2. Η δομή</h3>
+<pre><code class="hljs">movies-symfony/
+├── bin/console          ← τα εργαλεία (σαν το bin/app.php σου)
+├── config/              ← ρυθμίσεις (YAML) και routes
+├── public/index.php     ← ο front controller (σαν τον δικό σου!)
+├── src/
+│   ├── Controller/
+│   ├── Entity/          ← (Τετάρτη)
+│   └── Repository/
+├── templates/           ← Twig (αύριο)
+├── var/                 ← cache, logs (όχι στο git)
+├── .env                 ← προεπιλογές (στο git)
+└── .env.local           ← τα δικά σου μυστικά (ΟΧΙ στο git)
+</code></pre><h3>3. Controller και route με attributes</h3>
+<pre><code class="hljs language-php"><span class="hljs-meta">&lt;?php</span>
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title class_">App</span>\<span class="hljs-title class_">Controller</span>;
+
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Bundle</span>\<span class="hljs-title">FrameworkBundle</span>\<span class="hljs-title">Controller</span>\<span class="hljs-title">AbstractController</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Component</span>\<span class="hljs-title">HttpFoundation</span>\<span class="hljs-title">Response</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Component</span>\<span class="hljs-title">Routing</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">Route</span>;
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MovieController</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">AbstractController</span>
+</span>{
+    <span class="hljs-meta">#[Route</span>(<span class="hljs-string">&#x27;/movies&#x27;</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;movie_index&#x27;</span>, <span class="hljs-attr">methods</span>: [<span class="hljs-string">&#x27;GET&#x27;</span>])<span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">index</span>(<span class="hljs-params"></span>): <span class="hljs-title">Response</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Response</span>(<span class="hljs-string">&#x27;&lt;h1&gt;Ταινίες&lt;/h1&gt;&#x27;</span>);
+    }
+
+    <span class="hljs-meta">#[Route</span>(<span class="hljs-string">&#x27;/movies/{id}&#x27;</span>, <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;movie_show&#x27;</span>, <span class="hljs-attr">requirements</span>: [<span class="hljs-string">&#x27;id&#x27;</span> =&gt; <span class="hljs-string">&#x27;\d+&#x27;</span>])<span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">show</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">Response</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">json</span>([<span class="hljs-string">&#x27;id&#x27;</span> =&gt; <span class="hljs-variable">$id</span>]);
+    }
+}
+</code></pre><p>Θυμάσαι τα attributes από την εβδ. 1; Εδώ τα διαβάζει το Symfony για να φτιάξει τον router.</p>
+<h3>4. Χρήσιμα εργαλεία του <code>bin/console</code></h3>
+<pre><code class="hljs language-bash">php bin/console list                     <span class="hljs-comment"># όλες οι εντολές</span>
+php bin/console debug:router             <span class="hljs-comment"># όλα τα routes</span>
+php bin/console make:controller Movie    <span class="hljs-comment"># σκελετός controller + template</span>
+php bin/console cache:clear
+</code></pre><h3>5. Request και Response</h3>
+<p>Ό,τι χρειάζεσαι το ζητάς ως <strong>παράμετρο</strong> της μεθόδου, και το Symfony σού το δίνει:</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Component</span>\<span class="hljs-title">HttpFoundation</span>\<span class="hljs-title">Request</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Component</span>\<span class="hljs-title">HttpKernel</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">MapQueryParameter</span>;
+
+<span class="hljs-meta">#[Route</span>(<span class="hljs-string">&#x27;/movies&#x27;</span>)<span class="hljs-meta">]</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">index</span>(<span class="hljs-params">Request <span class="hljs-variable">$request</span>, <span class="hljs-meta">#[MapQueryParameter</span><span class="hljs-meta">]</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$sort</span> = <span class="hljs-string">&#x27;rating&#x27;</span></span>): <span class="hljs-title">Response</span>
+</span>{
+    <span class="hljs-variable">$genre</span> = <span class="hljs-variable">$request</span>-&gt;query-&gt;<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&#x27;genre&#x27;</span>);   <span class="hljs-comment">// σαν $_GET[&#x27;genre&#x27;], αλλά ασφαλέστερα</span>
+    <span class="hljs-comment">// ...</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">redirectToRoute</span>(<span class="hljs-string">&#x27;movie_show&#x27;</span>, [<span class="hljs-string">&#x27;id&#x27;</span> =&gt; <span class="hljs-number">5</span>]);
+}
+</code></pre><h3>6. Profiler: ο καλύτερος φίλος σου</h3>
+<p><code>composer require --dev profiler</code>. Μετά κάτω στη σελίδα εμφανίζεται η <strong>web debug toolbar</strong>: χρόνος, queries, routes, logs, όλα με ένα κλικ. 🔥</p>
+<h2>Άσκηση (40&#39;)</h2>
+<ol>
+<li>Εγκατάσταση όπως στη θεωρία, μέσα στο <code>ddev ssh</code>.</li>
+<li>Άνοιξε <a href="https://symfony.php-modern.ddev.site">https://symfony.php-modern.ddev.site</a> και δες τη σελίδα καλωσορίσματος.</li>
+<li><code>composer require --dev profiler</code>.</li>
+<li><code>MovieController</code> με <code>index()</code> (λίστα σε <strong>array</strong> προς το παρόν, όχι βάση) και <code>show(int $id)</code>. Για άγνωστο id: <code>throw $this-&gt;createNotFoundException()</code>.</li>
+<li><code>php bin/console debug:router</code>: βρες τα δικά σου routes.</li>
+<li><code>#[MapQueryParameter]</code> για το <code>?sort=</code>, με enum <code>SortBy</code> και default.</li>
+<li>Σύγκρινε με τον δικό σου router της εβδ. 5: τι κάνει ίδιο; Τι κάνει <strong>παραπάνω</strong>;</li>
+<li><strong>Bonus:</strong> route <code>/api/movies</code> που επιστρέφει JSON με <code>$this-&gt;json($movies)</code>.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 6 – Μέρα 1&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week06/day01/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week05/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day02/index.html">Επόμενη →</a></footer>
+</body>
+</html>

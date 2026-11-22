@@ -12,6 +12,10 @@
 | τσεκάρω μια μέρα | κλικ στο κουτάκι, στο dashboard ή στο τέλος του μαθήματος |
 | βρω τι σημαίνει ένας όρος | **https://php-modern.ddev.site/glossary.html** |
 | τρέξω μια άσκηση | `ddev php week01/day01/exercise.php` |
+| ανοίξω την web app της εβδ. 5 | **https://movies.php-modern.ddev.site** (`projects/movies-web/public`) |
+| ανοίξω την Symfony app της εβδ. 6 | **https://symfony.php-modern.ddev.site** (`projects/movies-symfony/public`) |
+
+🌙 / ☀️ Το κουμπί κάτω δεξιά αλλάζει θέμα (dark / light) και θυμάται την επιλογή σου.
 
 ## 🛠️ Στήσιμο
 

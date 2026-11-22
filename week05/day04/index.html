@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 5 – Μέρα 4: Design patterns στην PHP 🧠</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week05/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week05/day05/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 5 – Μέρα 4: Design patterns στην PHP 🧠</h1>
+<p>Έτοιμες λύσεις σε προβλήματα που ξανασυναντάς. Τα 6 που θα δεις <strong>παντού</strong> (και στο Symfony).</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Strategy: εναλλάξιμοι αλγόριθμοι</h3>
+<p>Το είδες ήδη στο SOLID / O (τρόποι πληρωμής, εκπτώσεις).</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">ShippingStrategy</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">cost</span>(<span class="hljs-params">Order <span class="hljs-variable">$order</span></span>): <span class="hljs-title">Money</span></span>; }
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Checkout</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> ShippingStrategy <span class="hljs-variable">$shipping</span></span>) </span>{}
+}
+</code></pre><p><strong>Πότε:</strong> πολλές παραλλαγές της ίδιας δουλειάς, που επιλέγονται τη στιγμή της εκτέλεσης.</p>
+<h3>2. Factory: «ποια κλάση να φτιάξω;»</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ShippingFactory</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">for</span>(<span class="hljs-params">Country <span class="hljs-variable">$country</span></span>): <span class="hljs-title">ShippingStrategy</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">match</span> (<span class="hljs-variable">$country</span>) {
+            <span class="hljs-title class_">Country</span>::<span class="hljs-variable constant_">GR</span> =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Elta</span>(),
+            <span class="hljs-title class_">Country</span>::<span class="hljs-variable constant_">CY</span> =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">AcsCyprus</span>(),
+            <span class="hljs-keyword">default</span> =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Dhl</span>(),
+        };
+    }
+}
+</code></pre><p>Και τα <strong>named constructors</strong> (<code>Money::eur(10)</code>, <code>TaskNotFound::withId(5)</code>) είναι μια απλή μορφή factory.</p>
+<h3>3. Decorator: προσθήκη συμπεριφοράς χωρίς <code>extends</code></h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">CachedMovieRepository</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">MovieRepository</span>
+</span>{
+    <span class="hljs-comment">/** <span class="hljs-doctag">@var</span> array&lt;int, Movie&gt; */</span>
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">array</span> <span class="hljs-variable">$cache</span> = [];
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> MovieRepository <span class="hljs-variable">$inner</span></span>) </span>{}
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">get</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">Movie</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;cache[<span class="hljs-variable">$id</span>] ??= <span class="hljs-variable language_">$this</span>-&gt;inner-&gt;<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-variable">$id</span>);
+    }
+}
+
+<span class="hljs-variable">$repo</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">CachedMovieRepository</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">PdoMovieRepository</span>(<span class="hljs-variable">$pdo</span>));
+</code></pre><p><strong>Πότε:</strong> cache, logging, retry, μετρήσεις, γύρω από κάτι που υπάρχει. Ίδιο interface, «τυλιγμένο».</p>
+<h3>4. Adapter: φέρνει ξένο API στο δικό σου interface</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">Mailer</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">send</span>(<span class="hljs-params">Email <span class="hljs-variable">$to</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$subject</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$body</span></span>): <span class="hljs-title">void</span></span>; }
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">SymfonyMailerAdapter</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">Mailer</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> \Symfony\Component\Mailer\MailerInterface <span class="hljs-variable">$mailer</span></span>) </span>{}
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">send</span>(<span class="hljs-params">Email <span class="hljs-variable">$to</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$subject</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$body</span></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;mailer-&gt;<span class="hljs-title function_ invoke__">send</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">\Symfony\Component\Mime\Email</span>()-&gt;<span class="hljs-title function_ invoke__">to</span>(<span class="hljs-variable">$to</span>-&gt;value)-&gt;<span class="hljs-title function_ invoke__">subject</span>(<span class="hljs-variable">$subject</span>)-&gt;<span class="hljs-title function_ invoke__">text</span>(<span class="hljs-variable">$body</span>));
+    }
+}
+</code></pre><p><strong>Πότε:</strong> κάθε φορά που χρησιμοποιείς εξωτερική βιβλιοθήκη ή API. Η λογική σου δεν ξέρει ποια είναι, και αλλάζει εύκολα.</p>
+<h3>5. Observer / Events: «όταν γίνει Χ, ειδοποίησε όσους ενδιαφέρονται»</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">final</span> <span class="hljs-keyword">readonly</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">OrderPlaced</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">public</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$orderId</span></span>) </span>{} }
+
+<span class="hljs-variable">$dispatcher</span>-&gt;<span class="hljs-title function_ invoke__">listen</span>(<span class="hljs-title class_">OrderPlaced</span>::<span class="hljs-variable language_">class</span>, fn(OrderPlaced <span class="hljs-variable">$e</span>) =&gt; <span class="hljs-variable">$mailer</span>-&gt;<span class="hljs-title function_ invoke__">sendConfirmation</span>(<span class="hljs-variable">$e</span>-&gt;orderId));
+<span class="hljs-variable">$dispatcher</span>-&gt;<span class="hljs-title function_ invoke__">listen</span>(<span class="hljs-title class_">OrderPlaced</span>::<span class="hljs-variable language_">class</span>, fn(OrderPlaced <span class="hljs-variable">$e</span>) =&gt; <span class="hljs-variable">$stock</span>-&gt;<span class="hljs-title function_ invoke__">reserve</span>(<span class="hljs-variable">$e</span>-&gt;orderId));
+
+<span class="hljs-variable">$dispatcher</span>-&gt;<span class="hljs-title function_ invoke__">dispatch</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">OrderPlaced</span>(<span class="hljs-number">42</span>));
+</code></pre><p><strong>Πότε:</strong> δευτερεύουσες ενέργειες που δεν πρέπει να «φουσκώνουν» την κύρια λογική (S του SOLID). Στο Symfony είναι το EventDispatcher. Υπάρχει και PSR-14.</p>
+<h3>6. Value Object, Repository, DTO</h3>
+<p>Τα ξέρεις ήδη: εβδ. 1–2 (Value Object, DTO) και Δευτέρα (Repository). Είναι τα πιο χρήσιμα από όλα.</p>
+<h3>❌ Singleton (το «anti-pattern»)</h3>
+<pre><code class="hljs language-php"><span class="hljs-title class_">Database</span>::<span class="hljs-title function_ invoke__">getInstance</span>()-&gt;<span class="hljs-title function_ invoke__">query</span>(...);   <span class="hljs-comment">// global state με άλλο όνομα</span>
+</code></pre><p>Κρύβει εξαρτήσεις και δυσκολεύει τα tests. Αντί γι&#39; αυτό: <strong>ένα</strong> instance στον container, και DI.</p>
+<p>✅ <strong>Κανόνας:</strong> τα patterns είναι λεξιλόγιο, όχι στόχος. Βάλε ένα όταν <strong>λύνει</strong> πρόβλημα που έχεις.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/movies-web/</code>:</p>
+<ol>
+<li><strong>Decorator:</strong> <code>CachedMovieRepository</code> γύρω από το <code>PdoMovieRepository</code>. Βάλε ένα <code>error_log(&#39;SQL!&#39;)</code> στο PDO και επιβεβαίωσε ότι η 2η κλήση δεν χτυπάει τη βάση.</li>
+<li><strong>Decorator:</strong> <code>LoggingMovieRepository</code>, που γράφει κάθε κλήση σε log. Τύλιξε τα δύο μαζί: <code>new Logging(new Cached(new Pdo($pdo)))</code>.</li>
+<li><strong>Strategy:</strong> ταξινόμηση της λίστας με <code>MovieSorter</code> interface και υλοποιήσεις <code>ByRating</code>, <code>ByYear</code>, <code>ByTitle</code>.</li>
+<li><strong>Factory:</strong> <code>SorterFactory::fromQuery(?string $sort): MovieSorter</code> (από το <code>?sort=rating</code>), με ασφαλές default.</li>
+<li><strong>Observer:</strong> μίνι <code>EventDispatcher</code> με <code>listen()</code> / <code>dispatch()</code>. Event <code>MovieCreated</code>, και δύο listeners (log, «καθάρισε την cache»).</li>
+<li><strong>Adapter:</strong> interface <code>PosterProvider</code> με <code>posterUrl(Movie $m): ?string</code>, και <code>FakePosterProvider</code>. (Προαιρετικά <code>TmdbPosterProvider</code>, αν έχεις κλειδί από το React Native.)</li>
+<li>Γράψε δίπλα σε κάθε pattern ποιο <strong>πρόβλημα</strong> έλυσε στο project σου.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 5 – Μέρα 4&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week05/day04/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week05/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week05/day05/index.html">Επόμενη →</a></footer>
+</body>
+</html>
