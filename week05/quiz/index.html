@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📝 Κουίζ · Εβδ. 5: Web, βάση, ασφάλεια</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+<script src="../../tools/copy.js" defer></script>
+<script src="../../tools/quiz.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week05/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day01/index.html">Επόμενη →</a></header>
+<main><h1>📝 Κουίζ · Εβδ. 5: Web, βάση, ασφάλεια</h1>
+<p class="muted">10 ερωτήσεις, Σωστό/Λάθος και πολλαπλής επιλογής. Διάλεξε μια απάντηση για να δεις αν είναι σωστή και γιατί. Δεν μετράει στην πρόοδο, είναι για να δεις τι θυμάσαι.</p>
+<ol class="quiz" data-quiz="php-modern/week05"><li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Ποιος είναι ο σωστός τρόπος να βάλεις τιμή από τον χρήστη σε ένα SQL query με PDO;</div><div class="opts"><button type="button" class="opt"><code>&quot;... WHERE id = &quot; . addslashes($id)</code></button><button type="button" class="opt"><code>&quot;... WHERE id = &#39;&quot; . htmlspecialchars($id) . &quot;&#39;&quot;</code></button><button type="button" class="opt"><code>&quot;SELECT * FROM movies WHERE id = $id&quot;</code></button><button type="button" class="opt" data-ok="1"><code>$stmt = $pdo-&gt;prepare(&#39;... WHERE id = :id&#39;); $stmt-&gt;execute([&#39;id&#39; =&gt; $id]);</code></button></div><div class="expl" hidden><p>Prepared statements: η τιμή στέλνεται χωριστά από το SQL, άρα δεν μπορεί να το αλλάξει. Αυτό είναι η προστασία από SQL injection.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Σ/Λ</span> Το <code>PDO::ERRMODE_EXCEPTION</code> κάνει το PDO να πετάει exception όταν ένα query αποτύχει.</div><div class="opts tf"><button type="button" class="opt" data-ok="1">Σωστό</button><button type="button" class="opt">Λάθος</button></div><div class="expl" hidden><p>Χωρίς αυτό (σε παλιές εκδόσεις), ένα λάθος query μπορούσε να περάσει σιωπηλά. Από την 8.0 είναι και η προεπιλογή.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Σε τι χρησιμεύει ένα transaction;</div><div class="opts"><button type="button" class="opt">Στο να κρυπτογραφούνται τα δεδομένα</button><button type="button" class="opt">Στο να αποθηκεύονται τα queries στην cache</button><button type="button" class="opt" data-ok="1">Στο να γίνουν πολλές αλλαγές μαζί ή καμία, π.χ. χρέωση και πίστωση σε μια μεταφορά</button><button type="button" class="opt">Στο να τρέχουν τα queries πιο γρήγορα</button></div><div class="expl" hidden><p><code>beginTransaction()</code>, και μετά <code>commit()</code> αν όλα πήγαν καλά ή <code>rollBack()</code> σε σφάλμα.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Πότε κάνεις escaping με <code>htmlspecialchars</code> για προστασία από XSS;</div><div class="opts"><button type="button" class="opt">Όταν διαβάζεις το <code>$_POST</code></button><button type="button" class="opt" data-ok="1">Στην έξοδο, όταν τυπώνεις μέσα σε HTML</button><button type="button" class="opt">Όταν αποθηκεύεις στη βάση</button><button type="button" class="opt">Ποτέ, το κάνει ο browser</button></div><div class="expl" hidden><p>Στη βάση κρατάς τα δεδομένα όπως είναι. Το escaping εξαρτάται από το πού τα βγάζεις (HTML, attribute, JavaScript).</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Πώς αποθηκεύεις τον κωδικό ενός χρήστη;</div><div class="opts"><button type="button" class="opt">Κρυπτογραφημένο με <code>openssl_encrypt</code></button><button type="button" class="opt" data-ok="1"><code>password_hash($password, PASSWORD_DEFAULT)</code></button><button type="button" class="opt"><code>sha1($password . &#39;salt&#39;)</code></button><button type="button" class="opt"><code>md5($password)</code></button></div><div class="expl" hidden><p>Το <code>password_hash</code> βάζει salt μόνο του και χρησιμοποιεί αργό αλγόριθμο (bcrypt/argon2). Ελέγχεις με <code>password_verify</code>.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Από τι προστατεύει ένα CSRF token σε μια φόρμα;</div><div class="opts"><button type="button" class="opt">Από αργά queries</button><button type="button" class="opt">Από SQL injection</button><button type="button" class="opt">Από XSS</button><button type="button" class="opt" data-ok="1">Από το να υποβάλει ένα άλλο site τη φόρμα στο όνομα του συνδεδεμένου χρήστη</button></div><div class="expl" hidden><p>Ο server βάζει ένα τυχαίο token στη φόρμα και το ελέγχει στην υποβολή. Ένα ξένο site δεν το ξέρει.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Σ/Λ</span> Μετά από επιτυχημένο login πρέπει να καλείς <code>session_regenerate_id(true)</code>.</div><div class="opts tf"><button type="button" class="opt" data-ok="1">Σωστό</button><button type="button" class="opt">Λάθος</button></div><div class="expl" hidden><p>Αλλάζει το id της session, ώστε κάποιος που είχε το παλιό id (session fixation) να μην μπει στον λογαριασμό.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Τι είναι ο front controller;</div><div class="opts"><button type="button" class="opt">Ένας controller για τα CSS και JS</button><button type="button" class="opt">Το αρχείο ρυθμίσεων του nginx</button><button type="button" class="opt">Η αρχική σελίδα του site</button><button type="button" class="opt" data-ok="1">Ένα μόνο αρχείο (π.χ. <code>public/index.php</code>) που δέχεται όλα τα αιτήματα και τα στέλνει στον σωστό κώδικα</button></div><div class="expl" hidden><p>Αντί για ένα αρχείο ανά σελίδα. Έτσι έχεις ένα σημείο για routing, middleware και χειρισμό σφαλμάτων.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Τι κάνει ένας Decorator;</div><div class="opts"><button type="button" class="opt">Φτιάχνει objects ανάλογα με τον τύπο</button><button type="button" class="opt" data-ok="1">Τυλίγει ένα object με το ίδιο interface και προσθέτει συμπεριφορά (π.χ. cache ή logging), χωρίς <code>extends</code></button><button type="button" class="opt">Αλλάζει το στυλ της σελίδας</button><button type="button" class="opt">Εξασφαλίζει ότι υπάρχει μόνο ένα object</button></div><div class="expl" hidden><p>Π.χ. <code>new CachedMovieRepository(new PdoMovieRepository($pdo))</code>. Ο κώδικας που το χρησιμοποιεί δεν καταλαβαίνει διαφορά.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Πότε χρησιμοποιείς generator (<code>yield</code>);</div><div class="opts"><button type="button" class="opt">Για να φτιάξεις τυχαίους αριθμούς</button><button type="button" class="opt">Για να τρέχει ο κώδικας παράλληλα</button><button type="button" class="opt" data-ok="1">Για να επεξεργαστείς μεγάλα δεδομένα (π.χ. ένα CSV εκατομμυρίων γραμμών) χωρίς να τα φορτώσεις όλα στη μνήμη</button><button type="button" class="opt">Για να φτιάξεις κλάσεις αυτόματα</button></div><div class="expl" hidden><p>Ο generator δίνει ένα στοιχείο τη φορά, όταν του το ζητήσεις, άρα η μνήμη μένει σταθερή.</p>
+</div></li></ol><div class="lesson-done"><div class="quiz-result" hidden></div><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week05/QUIZ.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week05/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week06/day01/index.html">Επόμενη →</a></footer>
+</body>
+</html>

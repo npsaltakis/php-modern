@@ -19,7 +19,7 @@ A free, hands-on course for getting back up to speed with PHP: **everything that
 | 5 | **Web, database, security:** PDO and repositories, XSS/CSRF/passwords, front controller and router, design patterns, Xdebug and performance | "Movies" web app with no framework |
 | 6 | **Symfony:** routing, Twig, services and autowiring, Doctrine, forms, validation, security, tests | The same "Movies" app in Symfony |
 
-Every week has 5 lessons plus a weekend project, plus an extra PHP 8.6 lesson (37 in total). Each lesson is **20 minutes of theory** with examples and **40 minutes of exercise**. Every PHP 8.2 – 8.5 example has been run on PHP 8.5.12, and every 8.6 example on PHP 8.6.0.
+Every week has 5 lessons plus a weekend project, plus an extra PHP 8.6 lesson (37 in total). Each lesson is **20 minutes of theory** with examples and **40 minutes of exercise**. Every PHP 8.2 – 8.5 example has been run on PHP 8.5.12, and every 8.6 example on PHP 8.6.0. Every week closes with a **quiz** (true/false and multiple choice, with explanations) in `weekXX/QUIZ.md`.
 
 ---
 
@@ -29,6 +29,7 @@ Every week has 5 lessons plus a weekend project, plus an extra PHP 8.6 lesson (3
 |---|---|
 | see where I am | **https://php-modern.ddev.site** (dashboard) |
 | mark a day as done | click the checkbox on the dashboard or at the end of a lesson |
+| test myself on a week | the «📝 Κουίζ εβδομάδας» link under each week on the dashboard (best score is remembered) |
 | look up a term | **https://php-modern.ddev.site/glossary.html** (87 terms, searchable) |
 | run an exercise | `ddev php week01/day01/exercise.php` |
 | open the week 5 web app | **https://movies.php-modern.ddev.site** (`projects/movies-web/public`) |

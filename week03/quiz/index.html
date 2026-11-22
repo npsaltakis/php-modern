@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📝 Κουίζ · Εβδ. 3: Composer, PSR, δομή κώδικα</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+<script src="../../tools/copy.js" defer></script>
+<script src="../../tools/quiz.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week03/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day01/index.html">Επόμενη →</a></header>
+<main><h1>📝 Κουίζ · Εβδ. 3: Composer, PSR, δομή κώδικα</h1>
+<p class="muted">10 ερωτήσεις, Σωστό/Λάθος και πολλαπλής επιλογής. Διάλεξε μια απάντηση για να δεις αν είναι σωστή και γιατί. Δεν μετράει στην πρόοδο, είναι για να δεις τι θυμάσαι.</p>
+<ol class="quiz" data-quiz="php-modern/week03"><li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Με PSR-4 και <code>&quot;App\\&quot;: &quot;src/&quot;</code>, σε ποιο αρχείο είναι η κλάση <code>App\Task\TaskRepository</code>;</div><div class="opts"><button type="button" class="opt" data-ok="1"><code>src/Task/TaskRepository.php</code></button><button type="button" class="opt"><code>App/Task/TaskRepository.php</code></button><button type="button" class="opt"><code>src/task/taskrepository.php</code></button><button type="button" class="opt"><code>src/TaskRepository.php</code></button></div><div class="expl" hidden><p>Namespace = φάκελος, όνομα κλάσης = όνομα αρχείου. Τα κεφαλαία μετράνε σε Linux.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Σ/Λ</span> Σε μια εφαρμογή, το <code>composer.lock</code> μπαίνει στο git.</div><div class="opts tf"><button type="button" class="opt" data-ok="1">Σωστό</button><button type="button" class="opt">Λάθος</button></div><div class="expl" hidden><p>Κλειδώνει τις ακριβείς εκδόσεις, ώστε όλοι (και ο server) να έχουν τις ίδιες. Ο φάκελος <code>vendor/</code> αντίθετα <strong>δεν</strong> μπαίνει.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Ποια είναι η διαφορά του <code>composer install</code> από το <code>composer update</code>;</div><div class="opts"><button type="button" class="opt">Καμία</button><button type="button" class="opt">Το <code>update</code> εγκαθιστά μόνο dev πακέτα</button><button type="button" class="opt">Το <code>install</code> αναβαθμίζει την PHP</button><button type="button" class="opt" data-ok="1">Το <code>install</code> εγκαθιστά τις εκδόσεις του <code>composer.lock</code>, το <code>update</code> ψάχνει νεότερες και ξαναγράφει το lock</button></div><div class="expl" hidden><p>Στον server και στο CI τρέχεις πάντα <code>install</code>.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Ποιες εκδόσεις δέχεται το <code>&quot;symfony/console&quot;: &quot;^7.1&quot;</code>;</div><div class="opts"><button type="button" class="opt" data-ok="1">Από 7.1.0 μέχρι (χωρίς) 8.0.0</button><button type="button" class="opt">Από 7.1 και πάνω, μαζί και την 8</button><button type="button" class="opt">Μόνο την 7.1.0</button><button type="button" class="opt">Μόνο 7.1.x</button></div><div class="expl" hidden><p>Το <code>^</code> επιτρέπει minor και patch αναβαθμίσεις, όχι major (που κατά το semver σπάνε τη συμβατότητα).</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Ποιο PSR περιγράφει το στυλ του κώδικα;</div><div class="opts"><button type="button" class="opt">PSR-7</button><button type="button" class="opt">PSR-4</button><button type="button" class="opt">PSR-15</button><button type="button" class="opt" data-ok="1">PSR-12 (και ο διάδοχός του, το PER Coding Style)</button></div><div class="expl" hidden><p>Το PSR-4 είναι autoload, το PSR-7 HTTP messages, το PSR-15 middleware. Το στυλ το διορθώνει αυτόματα το PHP CS Fixer.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Ποιο από τα παρακάτω είναι κακή πρακτική με τις exceptions;</div><div class="opts"><button type="button" class="opt" data-ok="1"><code>catch (Exception $e) {}</code> χωρίς τίποτα μέσα</button><button type="button" class="opt"><code>finally</code> για να κλείσεις ένα αρχείο</button><button type="button" class="opt">Δική σου exception που κληρονομεί από <code>DomainException</code></button><button type="button" class="opt"><code>throw new X(&#39;μήνυμα&#39;, previous: $e)</code></button></div><div class="expl" hidden><p>Το άδειο catch «καταπίνει» το σφάλμα και δεν μαθαίνεις ποτέ τι έγινε. Ή το χειρίζεσαι, ή το αφήνεις να ανέβει.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Γιατί περνάς το <code>previous: $e</code> όταν τυλίγεις μια exception σε δική σου;</div><div class="opts"><button type="button" class="opt" data-ok="1">Για να κρατήσεις την αρχική αιτία και το stack trace της</button><button type="button" class="opt">Για να μην εμφανιστεί η αρχική</button><button type="button" class="opt">Για να τρέξει το <code>finally</code></button><button type="button" class="opt">Γιατί είναι υποχρεωτικό</button></div><div class="expl" hidden><p>Exception chaining: το log δείχνει και το «τι» (π.χ. <code>TaskNotSaved</code>) και το «γιατί» (π.χ. <code>PDOException</code>).</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Σ/Λ</span> «Composition over inheritance» σημαίνει ότι προτιμάς μια κλάση να <strong>έχει</strong> άλλα objects αντί να <strong>κληρονομεί</strong> από αυτά.</div><div class="opts tf"><button type="button" class="opt" data-ok="1">Σωστό</button><button type="button" class="opt">Λάθος</button></div><div class="expl" hidden><p>Η κληρονομικότητα δένει σφιχτά γονιό και παιδί. Με composition αλλάζεις κομμάτια (π.χ. έναν logger) χωρίς να πειράξεις την ιεραρχία.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Τι είναι το dependency injection;</div><div class="opts"><button type="button" class="opt">Η χρήση <code>global</code> μεταβλητών</button><button type="button" class="opt" data-ok="1">Η κλάση παίρνει απ&#39; έξω (συνήθως στον constructor) ό,τι χρειάζεται, αντί να το φτιάχνει μόνη της με <code>new</code></button><button type="button" class="opt">Μια βιβλιοθήκη του Composer</button><button type="button" class="opt">Η εισαγωγή αρχείων με <code>require</code></button></div><div class="expl" hidden><p>Έτσι στα tests δίνεις ψεύτικο repository ή mailer, και στην παραγωγή το πραγματικό.</p>
+</div></li>
+<li class="q"><div class="q-title"><span class="q-tag">Πολλαπλής</span> Τι κάνει ένας DI container με autowiring;</div><div class="opts"><button type="button" class="opt">Τρέχει τα tests</button><button type="button" class="opt" data-ok="1">Φτιάχνει μόνος του τα objects, διαβάζοντας τους τύπους στους constructors</button><button type="button" class="opt">Κάνει τις κλάσεις <code>final</code></button><button type="button" class="opt">Αποθηκεύει τα objects στη βάση</button></div><div class="expl" hidden><p>Ζητάς <code>TaskService</code> και ο container φτιάχνει πρώτα το <code>TaskRepository</code> που χρειάζεται. Μην τον περνάς μέσα στις κλάσεις σου (αυτό είναι service locator).</p>
+</div></li></ol><div class="lesson-done"><div class="quiz-result" hidden></div><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week03/QUIZ.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week03/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day01/index.html">Επόμενη →</a></footer>
+</body>
+</html>
