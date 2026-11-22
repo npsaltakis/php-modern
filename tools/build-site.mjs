@@ -119,7 +119,7 @@ const doneWeeks = weeks.filter((w) => w.items.length && w.items.every((i) => i.d
 // Φάσεις του προγράμματος
 const phases = [
   { name: "PHP 8.0 – 8.1", from: 1, to: 1, icon: "🐘" },
-  { name: "PHP 8.2 – 8.5", from: 2, to: 2, icon: "✨" },
+  { name: "PHP 8.2 – 8.6", from: 2, to: 2, icon: "✨" },
   { name: "Composer, PSR, δομή", from: 3, to: 3, icon: "📦" },
   { name: "Καλές πρακτικές & tests", from: 4, to: 4, icon: "🧪" },
   { name: "Web, βάση, ασφάλεια", from: 5, to: 5, icon: "🔐" },

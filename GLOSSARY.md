@@ -183,6 +183,34 @@ $slug = $title |> trim(...) |> strtolower(...);
 🆕 8.5. Το `Uri\Rfc3986\Uri::parse($url)` δίνει `getHost()`, `getPath()` κ.λπ. Είναι ασφαλέστερο από το `parse_url`.
 📍 [Εβδ. 2 · Μ5](week02/day05/README.md)
 
+### Partial Function Application `?`
+🆕 8.6. Καλείς function με μερικά ορίσματα και `?` για όσα λείπουν. Παίρνεις `Closure` που περιμένει τα υπόλοιπα.
+```php
+array_filter($versions, version_compare(?, '8.6', '>='));
+$withVat = price(?, 0.24);
+```
+📍 [Εβδ. 2 · Μ6](week02/day06/README.md)
+
+### `clamp()`
+🆕 8.6. Κρατάει μια τιμή μέσα σε εύρος: `clamp(150, 0, 100)` δίνει `100`. Δουλεύει με ό,τι συγκρίνεται.
+📍 [Εβδ. 2 · Μ6](week02/day06/README.md)
+
+### `SortDirection`
+🆕 8.6. Ενσωματωμένο enum με `Ascending` / `Descending`, για type-safe ταξινόμηση.
+📍 [Εβδ. 2 · Μ6](week02/day06/README.md)
+
+### `Time\Duration`
+🆕 8.6. Χρονικό διάστημα με ακρίβεια νανοδευτερολέπτου: `Duration::fromMilliseconds(1500)`, `add()`, `multiplyBy()`.
+📍 [Εβδ. 2 · Μ6](week02/day06/README.md)
+
+### Readonly defaults
+🆕 8.6. Τα readonly properties δέχονται default τιμή: `public string $parser = SlugParser::class;`
+📍 [Εβδ. 2 · Μ6](week02/day06/README.md)
+
+### `StreamException`
+🆕 8.6. Με `StreamErrorMode::Exception` στο context, τα σφάλματα των streams γίνονται exceptions με δομημένα στοιχεία (`StreamErrorCode`).
+📍 [Εβδ. 2 · Μ6](week02/day06/README.md)
+
 ## Composer & δομή
 
 ### Composer

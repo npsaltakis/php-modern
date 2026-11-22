@@ -14,7 +14,7 @@
   <h1>📖 Λεξικό όρων</h1>
   <input id="q" type="search" placeholder="Αναζήτηση… (π.χ. match, readonly, enum, SOLID)" autofocus autocomplete="off">
   <nav class="chips"><a href="#php-8-0-8-1">PHP 8.0 – 8.1</a><a href="#php-8-2-8-5">PHP 8.2 – 8.5</a><a href="#composer-δομη">Composer & δομή</a><a href="#καλες-πρακτικες">Καλές πρακτικές</a><a href="#web-βαση-ασφαλεια">Web, βάση, ασφάλεια</a><a href="#symfony">Symfony</a><a href="#εργαλεια">Εργαλεία</a></nav>
-  <p id="count" class="muted">87 όροι</p>
+  <p id="count" class="muted">93 όροι</p>
   <section class="cat" id="php-8-0-8-1"><h2>PHP 8.0 – 8.1</h2><article class="term" id="declare-strict-types-1" data-search="`declare(strict_types=1)` πρωτη γραμμη καθε αρχειου. λαθος τυπος → `typeerror`, αντι για σιωπηλη μετατροπη.
 📍 [εβδ. 1 · μ1](week01/day01/readme.md)"><h3><code>declare(strict_types=1)</code></h3><p>Πρώτη γραμμή κάθε αρχείου. Λάθος τύπος → <code>TypeError</code>, αντί για σιωπηλή μετατροπή.
 📍 <a href="week01/day01/index.html">Εβδ. 1 · Μ1</a></p>
@@ -204,6 +204,36 @@ $slug = $title |> trim(...) |> strtolower(...);
 <article class="term" id="uri-extension" data-search="uri extension 🆕 8.5. το `uri\rfc3986\uri::parse($url)` δινει `gethost()`, `getpath()` κ.λπ. ειναι ασφαλεστερο απο το `parse_url`.
 📍 [εβδ. 2 · μ5](week02/day05/readme.md)"><h3>URI extension</h3><p>🆕 8.5. Το <code>Uri\Rfc3986\Uri::parse($url)</code> δίνει <code>getHost()</code>, <code>getPath()</code> κ.λπ. Είναι ασφαλέστερο από το <code>parse_url</code>.
 📍 <a href="week02/day05/index.html">Εβδ. 2 · Μ5</a></p>
+</article>
+<article class="term" id="partial-function-application" data-search="partial function application `?` 🆕 8.6. καλεις function με μερικα ορισματα και `?` για οσα λειπουν. παιρνεις `closure` που περιμενει τα υπολοιπα.
+```php
+array_filter($versions, version_compare(?, '8.6', '>='));
+$withvat = price(?, 0.24);
+```
+📍 [εβδ. 2 · μ6](week02/day06/readme.md)"><h3>Partial Function Application <code>?</code></h3><p>🆕 8.6. Καλείς function με μερικά ορίσματα και <code>?</code> για όσα λείπουν. Παίρνεις <code>Closure</code> που περιμένει τα υπόλοιπα.</p>
+<pre><code class="hljs language-php"><span class="hljs-title function_ invoke__">array_filter</span>(<span class="hljs-variable">$versions</span>, <span class="hljs-title function_ invoke__">version_compare</span>(?, <span class="hljs-string">&#x27;8.6&#x27;</span>, <span class="hljs-string">&#x27;&gt;=&#x27;</span>));
+<span class="hljs-variable">$withVat</span> = <span class="hljs-title function_ invoke__">price</span>(?, <span class="hljs-number">0.24</span>);
+</code></pre><p>📍 <a href="week02/day06/index.html">Εβδ. 2 · Μ6</a></p>
+</article>
+<article class="term" id="clamp" data-search="`clamp()` 🆕 8.6. κραταει μια τιμη μεσα σε ευρος: `clamp(150, 0, 100)` δινει `100`. δουλευει με ο,τι συγκρινεται.
+📍 [εβδ. 2 · μ6](week02/day06/readme.md)"><h3><code>clamp()</code></h3><p>🆕 8.6. Κρατάει μια τιμή μέσα σε εύρος: <code>clamp(150, 0, 100)</code> δίνει <code>100</code>. Δουλεύει με ό,τι συγκρίνεται.
+📍 <a href="week02/day06/index.html">Εβδ. 2 · Μ6</a></p>
+</article>
+<article class="term" id="sortdirection" data-search="`sortdirection` 🆕 8.6. ενσωματωμενο enum με `ascending` / `descending`, για type-safe ταξινομηση.
+📍 [εβδ. 2 · μ6](week02/day06/readme.md)"><h3><code>SortDirection</code></h3><p>🆕 8.6. Ενσωματωμένο enum με <code>Ascending</code> / <code>Descending</code>, για type-safe ταξινόμηση.
+📍 <a href="week02/day06/index.html">Εβδ. 2 · Μ6</a></p>
+</article>
+<article class="term" id="time-duration" data-search="`time\duration` 🆕 8.6. χρονικο διαστημα με ακριβεια νανοδευτερολεπτου: `duration::frommilliseconds(1500)`, `add()`, `multiplyby()`.
+📍 [εβδ. 2 · μ6](week02/day06/readme.md)"><h3><code>Time\Duration</code></h3><p>🆕 8.6. Χρονικό διάστημα με ακρίβεια νανοδευτερολέπτου: <code>Duration::fromMilliseconds(1500)</code>, <code>add()</code>, <code>multiplyBy()</code>.
+📍 <a href="week02/day06/index.html">Εβδ. 2 · Μ6</a></p>
+</article>
+<article class="term" id="readonly-defaults" data-search="readonly defaults 🆕 8.6. τα readonly properties δεχονται default τιμη: `public string $parser = slugparser::class;`
+📍 [εβδ. 2 · μ6](week02/day06/readme.md)"><h3>Readonly defaults</h3><p>🆕 8.6. Τα readonly properties δέχονται default τιμή: <code>public string $parser = SlugParser::class;</code>
+📍 <a href="week02/day06/index.html">Εβδ. 2 · Μ6</a></p>
+</article>
+<article class="term" id="streamexception" data-search="`streamexception` 🆕 8.6. με `streamerrormode::exception` στο context, τα σφαλματα των streams γινονται exceptions με δομημενα στοιχεια (`streamerrorcode`).
+📍 [εβδ. 2 · μ6](week02/day06/readme.md)"><h3><code>StreamException</code></h3><p>🆕 8.6. Με <code>StreamErrorMode::Exception</code> στο context, τα σφάλματα των streams γίνονται exceptions με δομημένα στοιχεία (<code>StreamErrorCode</code>).
+📍 <a href="week02/day06/index.html">Εβδ. 2 · Μ6</a></p>
 </article></section>
 <section class="cat" id="composer-δομη"><h2>Composer & δομή</h2><article class="term" id="composer" data-search="composer διαχειριστης πακετων και autoloader: `composer require`, `install`, `update`, `audit`. το `composer.lock` μπαινει στο git, το `vendor/` οχι.
 📍 [εβδ. 3 · μ1](week03/day01/readme.md)"><h3>Composer</h3><p>Διαχειριστής πακέτων και autoloader: <code>composer require</code>, <code>install</code>, <code>update</code>, <code>audit</code>. Το <code>composer.lock</code> μπαίνει στο git, το <code>vendor/</code> όχι.
@@ -428,7 +458,7 @@ const filter = () => {
     if (ok) shown++;
   }
   for (const s of document.querySelectorAll(".cat")) s.hidden = !s.querySelector(".term:not([hidden])");
-  document.getElementById("count").textContent = words.length ? shown + " από 87 όρους" : "87 όροι";
+  document.getElementById("count").textContent = words.length ? shown + " από 93 όρους" : "93 όροι";
   document.getElementById("empty").hidden = shown > 0;
   history.replaceState(null, "", q.value ? "#q=" + encodeURIComponent(q.value) : location.pathname);
 };

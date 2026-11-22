@@ -1,6 +1,6 @@
 # 🐘 Σύγχρονη PHP: Πρόγραμμα
 
-6 εβδομάδες · 1 ώρα τη μέρα · PHP 8.0 → 8.5, καλές πρακτικές, Symfony.
+6 εβδομάδες · 1 ώρα τη μέρα · PHP 8.0 → 8.6, καλές πρακτικές, Symfony.
 
 Τσέκαρε κάθε μέρα που τελειώνεις: από τη σελίδα (κουτάκι) ή εδώ, `[ ]` → `[x]`.
 
@@ -14,12 +14,13 @@
 - [ ] [Μ5: Closures, `fn`, first-class callables, attributes](week01/day05/README.md)
 - [ ] [Σ/Κ: Εκσυγχρονισμός ενός παλιού script](week01/weekend/README.md)
 
-## Εβδ. 2: PHP 8.2 – 8.5
+## Εβδ. 2: PHP 8.2 – 8.6
 - [ ] [Μ1: 8.2: `readonly` classes, DNF types, τέλος στα dynamic properties](week02/day01/README.md)
 - [ ] [Μ2: 8.3: typed constants, `#[\Override]`, `json_validate`](week02/day02/README.md)
 - [ ] [Μ3: 8.4: property hooks, asymmetric visibility](week02/day03/README.md)
 - [ ] [Μ4: 8.4: `array_find` & co, `new` χωρίς παρενθέσεις, `#[\Deprecated]`](week02/day04/README.md)
 - [ ] [Μ5: 8.5: pipe `|>`, `clone` with, `#[\NoDiscard]`, `array_first`](week02/day05/README.md)
+- [ ] [Μ6 (extra): 8.6: partial application `?`, `clamp()`, `SortDirection`, `Duration`](week02/day06/README.md)
 - [ ] [Σ/Κ: Value objects (Money, Email) με όλα τα νέα](week02/weekend/README.md)
 
 ## Εβδ. 3: Composer, PSR, δομή

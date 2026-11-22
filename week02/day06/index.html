@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 2 – Μέρα 6 (extra): PHP 8.6: partial application ?, clamp(), SortDirection, Duration 🆕</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week02/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/weekend/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 2 – Μέρα 6 (extra): PHP 8.6: partial application <code>?</code>, <code>clamp()</code>, <code>SortDirection</code>, <code>Duration</code> 🆕</h1>
+<p>Η νεότερη έκδοση (19 Νοεμβρίου 2026). Ένα επιπλέον μάθημα, για να είσαι πραγματικά ενημερωμένος.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Τρέξιμο με PHP 8.6</h2>
+<p>Το ddev έχει ήδη και την 8.6 δίπλα στην 8.5:</p>
+<pre><code class="hljs language-bash">ddev <span class="hljs-built_in">exec</span> php8.6 week02/day06/exercise.php
+</code></pre><p>(Ή με Docker: <code>docker run --rm -v &quot;$PWD&quot;:/app -w /app php:8.6-cli php week02/day06/exercise.php</code>.)</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. 🆕 Partial Function Application (PFA)</h3>
+<p>Καλείς μια function με <strong>μερικά</strong> ορίσματα, και βάζεις <code>?</code> εκεί που λείπει κάτι. Η PHP <strong>δεν</strong> την εκτελεί, αλλά σου δίνει ένα <code>Closure</code> που περιμένει τα υπόλοιπα.</p>
+<pre><code class="hljs language-php"><span class="hljs-comment">// Πριν: ολόκληρο fn μόνο για να «κλειδώσεις» δύο ορίσματα</span>
+<span class="hljs-variable">$supported</span> = <span class="hljs-title function_ invoke__">array_filter</span>(<span class="hljs-variable">$versions</span>, fn(<span class="hljs-variable">$v</span>) =&gt; <span class="hljs-title function_ invoke__">version_compare</span>(<span class="hljs-variable">$v</span>, <span class="hljs-string">&#x27;8.6&#x27;</span>, <span class="hljs-string">&#x27;&gt;=&#x27;</span>));
+
+<span class="hljs-comment">// Τώρα</span>
+<span class="hljs-variable">$supported</span> = <span class="hljs-title function_ invoke__">array_filter</span>(<span class="hljs-variable">$versions</span>, <span class="hljs-title function_ invoke__">version_compare</span>(?, <span class="hljs-string">&#x27;8.6&#x27;</span>, <span class="hljs-string">&#x27;&gt;=&#x27;</span>));
+</code></pre><p>Έτσι φτιάχνεις «προρυθμισμένες» functions:</p>
+<pre><code class="hljs language-php"><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">price</span>(<span class="hljs-params"><span class="hljs-keyword">float</span> <span class="hljs-variable">$amount</span>, <span class="hljs-keyword">float</span> <span class="hljs-variable">$rate</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$currency</span> = <span class="hljs-string">&#x27;€&#x27;</span></span>): <span class="hljs-title">string</span>
+</span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">number_format</span>(<span class="hljs-variable">$amount</span> * (<span class="hljs-number">1</span> + <span class="hljs-variable">$rate</span>), <span class="hljs-number">2</span>, <span class="hljs-string">&#x27;,&#x27;</span>, <span class="hljs-string">&#x27;.&#x27;</span>) . <span class="hljs-string">&quot; <span class="hljs-subst">$currency</span>&quot;</span>;
+}
+
+<span class="hljs-variable">$withVat</span> = <span class="hljs-title function_ invoke__">price</span>(?, <span class="hljs-number">0.24</span>);
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$withVat</span>(<span class="hljs-number">10</span>);                                    <span class="hljs-comment">// 12,40 €</span>
+
+<span class="hljs-variable">$inUsd</span> = <span class="hljs-title function_ invoke__">price</span>(<span class="hljs-attr">currency</span>: <span class="hljs-string">&#x27;$&#x27;</span>, <span class="hljs-attr">rate</span>: <span class="hljs-number">0.0</span>, <span class="hljs-attr">amount</span>: ?);  <span class="hljs-comment">// και με named arguments</span>
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$inUsd</span>(<span class="hljs-number">5</span>);                                       <span class="hljs-comment">// 5,00 $</span>
+</code></pre><ul>
+<li><code>?</code>: ένα όρισμα που λείπει</li>
+<li><code>...</code>: «όλα τα υπόλοιπα», π.χ. <code>implode(&#39;, &#39;, ...)</code></li>
+</ul>
+<p>Ταιριάζει τέλεια με το <strong>pipe της 8.5</strong>. Πριν χρειαζόσουν <code>(fn($s) =&gt; str_replace(&#39; &#39;, &#39;-&#39;, $s))</code>, ενώ τώρα:</p>
+<pre><code class="hljs language-php"><span class="hljs-variable">$slug</span> = <span class="hljs-variable">$title</span>
+    |&gt; <span class="hljs-title function_ invoke__">trim</span>(...)
+    |&gt; <span class="hljs-title function_ invoke__">str_replace</span>(<span class="hljs-string">&#x27; &#x27;</span>, <span class="hljs-string">&#x27;-&#x27;</span>, ?)
+    |&gt; <span class="hljs-title function_ invoke__">strtolower</span>(...);
+</code></pre><p>💡 Και γρηγορότερο: η 8.6 μετατρέπει callbacks με <code>(...)</code> ή <code>?</code> μέσα σε <code>array_map()</code> σε απλό βρόχο.</p>
+<h3>2. 🆕 <code>clamp()</code></h3>
+<p>Κρατάει μια τιμή μέσα σε ένα εύρος:</p>
+<pre><code class="hljs language-php"><span class="hljs-title function_ invoke__">clamp</span>(<span class="hljs-number">150</span>, <span class="hljs-number">0</span>, <span class="hljs-number">100</span>);              <span class="hljs-comment">// 100   (πριν: max(0, min(150, 100)))</span>
+<span class="hljs-title function_ invoke__">clamp</span>(-<span class="hljs-number">5</span>, <span class="hljs-attr">min</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">max</span>: <span class="hljs-number">100</span>);     <span class="hljs-comment">// 0</span>
+<span class="hljs-title function_ invoke__">clamp</span>(<span class="hljs-string">&#x27;m&#x27;</span>, <span class="hljs-string">&#x27;a&#x27;</span>, <span class="hljs-string">&#x27;f&#x27;</span>);            <span class="hljs-comment">// &#x27;f&#x27;: δουλεύει με ό,τι συγκρίνεται</span>
+</code></pre><h3>3. 🆕 <code>SortDirection</code> enum</h3>
+<p>Ένα ενσωματωμένο enum με <code>Ascending</code> / <code>Descending</code>, αντί για <code>SORT_ASC</code>, <code>&#39;desc&#39;</code>, <code>true</code>…</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">orderBy</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$column</span>, SortDirection <span class="hljs-variable">$direction</span> = <span class="hljs-title class_">SortDirection</span>::<span class="hljs-variable constant_">Ascending</span></span>): <span class="hljs-title">static</span>
+</span>{
+    <span class="hljs-variable language_">$this</span>-&gt;orderBy[] = <span class="hljs-variable">$column</span> . <span class="hljs-string">&#x27; &#x27;</span> . <span class="hljs-keyword">match</span> (<span class="hljs-variable">$direction</span>) {
+        <span class="hljs-title class_">SortDirection</span>::<span class="hljs-variable constant_">Ascending</span> =&gt; <span class="hljs-string">&#x27;ASC&#x27;</span>,
+        <span class="hljs-title class_">SortDirection</span>::<span class="hljs-variable constant_">Descending</span> =&gt; <span class="hljs-string">&#x27;DESC&#x27;</span>,
+    };
+
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>;
+}
+
+<span class="hljs-variable">$qb</span>-&gt;<span class="hljs-title function_ invoke__">orderBy</span>(<span class="hljs-string">&#x27;rating&#x27;</span>, <span class="hljs-title class_">SortDirection</span>::<span class="hljs-variable constant_">Descending</span>);
+<span class="hljs-variable">$qb</span>-&gt;<span class="hljs-title function_ invoke__">orderBy</span>(<span class="hljs-string">&#x27;rating&#x27;</span>, SORT_DESC);   <span class="hljs-comment">// ❌ TypeError, αμέσως, στην κλήση</span>
+</code></pre><p>Θυμάσαι την εβδ. 1 (enums αντί για «μαγικές» τιμές); Τώρα το κάνει και η ίδια η γλώσσα.</p>
+<h3>4. 🆕 <code>Time\Duration</code></h3>
+<p>Χρονικά διαστήματα με ακρίβεια νανοδευτερολέπτου, ανεξάρτητα από ημερομηνίες και ζώνες ώρας. Τέλος στο «αυτό το <code>30000000</code> ήταν micro ή milli;».</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">use</span> <span class="hljs-title">Time</span>\<span class="hljs-title">Duration</span>;
+
+<span class="hljs-variable">$timeout</span> = <span class="hljs-title class_">Duration</span>::<span class="hljs-title function_ invoke__">fromSeconds</span>(<span class="hljs-number">1</span>)-&gt;<span class="hljs-title function_ invoke__">add</span>(<span class="hljs-title class_">Duration</span>::<span class="hljs-title function_ invoke__">fromMilliseconds</span>(<span class="hljs-number">100</span>)-&gt;<span class="hljs-title function_ invoke__">multiplyBy</span>(<span class="hljs-number">4</span>));
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$timeout</span>-&gt;seconds;       <span class="hljs-comment">// 1</span>
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$timeout</span>-&gt;nanoseconds;   <span class="hljs-comment">// 400000000</span>
+
+<span class="hljs-comment">// Συγκρίνονται, οπότε δουλεύουν τα min(), max() και clamp()</span>
+<span class="hljs-variable">$wait</span> = <span class="hljs-title function_ invoke__">clamp</span>(<span class="hljs-variable">$timeout</span>, <span class="hljs-attr">min</span>: <span class="hljs-title class_">Duration</span>::<span class="hljs-title function_ invoke__">fromSeconds</span>(<span class="hljs-number">2</span>), <span class="hljs-attr">max</span>: <span class="hljs-title class_">Duration</span>::<span class="hljs-title function_ invoke__">fromMinutes</span>(<span class="hljs-number">1</span>));
+</code></pre><h3>5. 🆕 Default τιμές σε <code>readonly</code></h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">Rule</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$parser</span> { get; }
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-keyword">readonly</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">SlugRule</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">Rule</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$parser</span> = <span class="hljs-title class_">SlugParser</span>::<span class="hljs-variable language_">class</span>;   <span class="hljs-comment">// πριν: χρειαζόταν constructor μόνο γι&#x27; αυτό</span>
+}
+</code></pre><p>Η default τιμή μετράει ως η «μία» ανάθεση, οπότε ο constructor δεν μπορεί να την αλλάξει.</p>
+<h3>6. 🆕 Exceptions στα streams</h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$ctx</span> = <span class="hljs-title function_ invoke__">stream_context_create</span>([<span class="hljs-string">&#x27;stream&#x27;</span> =&gt; [<span class="hljs-string">&#x27;error_mode&#x27;</span> =&gt; <span class="hljs-title class_">StreamErrorMode</span>::<span class="hljs-variable constant_">Exception</span>]]);
+
+<span class="hljs-keyword">try</span> {
+    <span class="hljs-variable">$json</span> = <span class="hljs-title function_ invoke__">file_get_contents</span>(<span class="hljs-string">&#x27;/etc/app/config.json&#x27;</span>, <span class="hljs-attr">context</span>: <span class="hljs-variable">$ctx</span>);
+} <span class="hljs-keyword">catch</span> (StreamException <span class="hljs-variable">$e</span>) {
+    <span class="hljs-keyword">foreach</span> (<span class="hljs-variable">$e</span>-&gt;<span class="hljs-title function_ invoke__">getErrors</span>() <span class="hljs-keyword">as</span> <span class="hljs-variable">$error</span>) {
+        <span class="hljs-keyword">echo</span> <span class="hljs-variable">$error</span>-&gt;code-&gt;name;   <span class="hljs-comment">// π.χ. OpenFailed (enum StreamErrorCode)</span>
+    }
+}
+</code></pre><p>Τέλος στο <code>@file_get_contents()</code> + <code>error_get_last()</code>.</p>
+<h3>7. Μικρότερα, αλλά χρήσιμα</h3>
+<ul>
+<li><code>#[\Override]</code> και σε <strong>σταθερές</strong> και enum cases</li>
+<li>DocComments σε κάθε <strong>παράμετρο</strong> (<code>/** Όροι αναζήτησης */ string $query</code>), που διαβάζονται με Reflection</li>
+<li><code>ReflectionProperty::isReadable()</code> / <code>isWritable()</code>, που λαμβάνουν υπόψη readonly, <code>private(set)</code> και hooks</li>
+<li>🔐 <strong>Sessions ασφαλέστερα από προεπιλογή:</strong> <code>use_strict_mode</code> και <code>cookie_httponly</code> ενεργά, και <code>SameSite=Lax</code>. Θυμάσαι την εβδ. 5, Μ2; Τώρα είναι default.</li>
+</ul>
+<h3>8. ⚠️ Τι αλλάζει (deprecations)</h3>
+<ul>
+<li><code>return</code> μέσα σε <code>finally</code> (κατάπινε σιωπηλά exceptions!)</li>
+<li><code>is_double()</code>, <code>is_long()</code>, <code>is_integer()</code> → <code>is_float()</code>, <code>is_int()</code></li>
+<li><code>mb_ereg()</code>, <code>mb_split()</code> → <code>preg_*</code> με το modifier <code>u</code></li>
+<li><code>spl_object_hash()</code> → <code>spl_object_id()</code></li>
+<li>Το <code>trim()</code> κόβει πλέον και το form feed (<code>\f</code>)</li>
+<li><strong>Eshops:</strong> με το <code>SameSite=Lax</code>, η επιστροφή από τράπεζα / payment gateway με POST από άλλο domain μπορεί να «χάσει» το session. Δοκίμασέ το πριν το ανακαλύψει πελάτης!</li>
+</ul>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week02/day06/exercise.php</code> (τρέξιμο με <code>ddev exec php8.6 ...</code>):</p>
+<ol>
+<li>Με PFA: από <code>[&#39;8.1&#39;, &#39;8.4&#39;, &#39;8.5&#39;, &#39;8.6&#39;]</code> κράτα όσες είναι ≥ 8.4, με <code>version_compare(?, ...)</code>.</li>
+<li>Function <code>price()</code> όπως στη θεωρία. Φτιάξε <code>$withVat</code>, <code>$withReducedVat</code> (13%) και <code>$inUsd</code> με PFA. Τύπωσε 3 τιμές με τον καθένα.</li>
+<li>Ξαναγράψε το <code>slugify()</code> της Μ5 με pipe + PFA, χωρίς κανένα <code>fn</code>.</li>
+<li><code>clamp()</code>: function <code>rating(float $r): float</code> που κρατά το 0–10. Δοκίμασε τα -3, 7.5 και 42.</li>
+<li><code>SortDirection</code>: ξαναγράψε την ταξινόμηση ταινιών (εβδ. 1) με <code>sortMovies(array $movies, SortDirection $dir)</code>. Δοκίμασε να περάσεις <code>SORT_DESC</code> και πιάσε το <code>TypeError</code>.</li>
+<li><code>Duration</code>: function <code>backoff(int $attempt): Duration</code> (1s + 200ms × 2^attempt, το πολύ 10s, με <code>clamp</code>). Τύπωσε τις τιμές για attempt 0–6.</li>
+<li><code>readonly class Config</code> με default τιμές (<code>timeout = 30</code>, <code>retries = 3</code>). Δοκίμασε να τις αλλάξεις.</li>
+<li><code>file_get_contents()</code> σε αρχείο που δεν υπάρχει, με <code>StreamErrorMode::Exception</code>. Τύπωσε το <code>code-&gt;name</code>.</li>
+<li><strong>Bonus:</strong> γράψε μια function με <code>return</code> μέσα σε <code>finally</code> που «τρώει» ένα exception, και δες το deprecation. Γιατί ήταν επικίνδυνο;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 2 – Μέρα 6: PHP 8.6&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week02/day06/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week02/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/weekend/index.html">Επόμενη →</a></footer>
+</body>
+</html>

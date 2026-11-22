@@ -1,10 +1,10 @@
 # 🐘 php-modern
 
-A free, hands-on course for getting back up to speed with PHP: **everything that changed from PHP 8.0 to 8.5**, **programming best practices** (clean code, SOLID, testing, static analysis, security) and finally **Symfony**. 6 weeks, 1 hour a day.
+A free, hands-on course for getting back up to speed with PHP: **everything that changed from PHP 8.0 to 8.6**, **programming best practices** (clean code, SOLID, testing, static analysis, security) and finally **Symfony**. 6 weeks, 1 hour a day.
 
 > 🇬🇷 The lessons are written in **Greek**, with English technical terms where you'll meet them at work. The code, the tooling and this documentation are in English.
 
-🔄 **Updated often:** new PHP and Symfony releases, fixes, and extra exercises. PHP 8.6 (released 19 Nov 2026) is coming as an extra lesson in week 2. Star or watch the repo to follow along.
+🔄 **Updated often:** new PHP and Symfony releases, fixes, and extra exercises. PHP 8.6 (released 19 Nov 2026) is covered in an extra lesson in week 2. Star or watch the repo to follow along.
 
 ---
 
@@ -13,13 +13,13 @@ A free, hands-on course for getting back up to speed with PHP: **everything that
 | Week | Topic | What you build |
 |---|---|---|
 | 1 | **PHP 8.0 – 8.1:** `strict_types`, union types, named arguments, `match`, `?->`, constructor promotion, `readonly`, enums, first-class callables, attributes | Modernise a "PHP 5 style" script |
-| 2 | **PHP 8.2 – 8.5:** `readonly` classes, DNF types, `#[\Override]`, typed constants, property hooks, asymmetric visibility, `array_find`, pipe `\|>`, `clone` with, `#[\NoDiscard]` | Value objects (`Money`, `Email`, `Cart`) |
+| 2 | **PHP 8.2 – 8.6:** `readonly` classes, DNF types, `#[\Override]`, typed constants, property hooks, asymmetric visibility, `array_find`, pipe `\|>`, `clone` with, `#[\NoDiscard]`, and in 8.6 partial application `?`, `clamp()`, `SortDirection`, `Duration` | Value objects (`Money`, `Email`, `Cart`) |
 | 3 | **Composer, PSR, structure:** PSR-4 autoloading, PER coding style, exceptions, interfaces and composition, dependency injection | CLI "Task tracker" with Symfony Console |
 | 4 | **Best practices:** clean code, SOLID, DRY/KISS/YAGNI, PHPUnit, PHPStan, Rector | Tests, PHPStan max and CI for the Task tracker |
 | 5 | **Web, database, security:** PDO and repositories, XSS/CSRF/passwords, front controller and router, design patterns, Xdebug and performance | "Movies" web app with no framework |
 | 6 | **Symfony:** routing, Twig, services and autowiring, Doctrine, forms, validation, security, tests | The same "Movies" app in Symfony |
 
-Every week has 5 lessons plus a weekend project (36 in total). Each lesson is **20 minutes of theory** with examples and **40 minutes of exercise**. Every PHP 8.2 – 8.5 example has been run on PHP 8.5.
+Every week has 5 lessons plus a weekend project, plus an extra PHP 8.6 lesson (37 in total). Each lesson is **20 minutes of theory** with examples and **40 minutes of exercise**. Every PHP 8.2 – 8.5 example has been run on PHP 8.5.12, and every 8.6 example on PHP 8.6.0.
 
 ---
 
@@ -46,6 +46,7 @@ cd php-modern
 npm install          # only for rebuilding the HTML pages
 ddev start           # PHP 8.5, MariaDB, Composer, Node
 ddev php -v          # PHP 8.5.x
+ddev exec php8.6 -v  # PHP 8.6 is available too (for the extra lesson)
 ```
 
 Then open **https://php-modern.ddev.site**.
@@ -62,7 +63,7 @@ composer install
 
 **After editing a lesson:** `npm run site` (or `ddev exec npm run site`) rebuilds the HTML pages. Ticking a checkbox on the site does this automatically.
 
-**Without DDEV** (e.g. WAMP/XAMPP): clone into your web root, run `npm install`, and open `http://localhost/php-modern/`. The checkboxes work too, as long as Node.js is installed. ⚠️ Week 2 needs **PHP 8.4** (and **8.5** for lesson 5 and the weekend project). Weeks 3 – 6 work on 8.4.
+**Without DDEV** (e.g. WAMP/XAMPP): clone into your web root, run `npm install`, and open `http://localhost/php-modern/`. The checkboxes work too, as long as Node.js is installed. ⚠️ Week 2 needs **PHP 8.4** (**8.5** for lesson 5 and the weekend project, **8.6** for the extra lesson 6). Weeks 3 – 6 work on 8.4.
 
 ## 📂 Structure
 
