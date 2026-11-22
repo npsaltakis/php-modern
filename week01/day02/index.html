@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 1 – Μέρα 2: Named arguments, match, ?->, νέες string functions 🎯</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week01/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/day03/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 1 – Μέρα 2: Named arguments, <code>match</code>, <code>?-&gt;</code>, νέες string functions 🎯</h1>
+<p>Τέσσερα μικρά εργαλεία της PHP 8.0 που θα χρησιμοποιείς καθημερινά.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. 🆕 Named arguments</h3>
+<p>Δίνεις τα ορίσματα <strong>με το όνομά τους</strong>, με όποια σειρά θες, και παραλείπεις όσα έχουν προεπιλογή.</p>
+<pre><code class="hljs language-php"><span class="hljs-comment">// Πριν: τι είναι το false, τι το true;</span>
+<span class="hljs-title function_ invoke__">htmlspecialchars</span>(<span class="hljs-variable">$text</span>, ENT_QUOTES, <span class="hljs-string">&#x27;UTF-8&#x27;</span>, <span class="hljs-literal">false</span>);
+
+<span class="hljs-comment">// Τώρα: διαβάζεται</span>
+<span class="hljs-title function_ invoke__">htmlspecialchars</span>(<span class="hljs-variable">$text</span>, <span class="hljs-attr">double_encode</span>: <span class="hljs-literal">false</span>);
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">createUser</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$name</span>, <span class="hljs-keyword">bool</span> <span class="hljs-variable">$isAdmin</span> = <span class="hljs-literal">false</span>, <span class="hljs-keyword">bool</span> <span class="hljs-variable">$sendEmail</span> = <span class="hljs-literal">true</span></span>) </span>{}
+<span class="hljs-title function_ invoke__">createUser</span>(<span class="hljs-string">&#x27;Νίκος&#x27;</span>, <span class="hljs-attr">sendEmail</span>: <span class="hljs-literal">false</span>);
+</code></pre><p>⚠️ Το όνομα της παραμέτρου γίνεται μέρος του «API» σου: αν το αλλάξεις, σπάνε όσοι το καλούν.</p>
+<h3>2. 🆕 <code>match</code>: το καλύτερο <code>switch</code></h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$label</span> = <span class="hljs-keyword">match</span> (<span class="hljs-variable">$status</span>) {
+    <span class="hljs-string">&#x27;draft&#x27;</span> =&gt; <span class="hljs-string">&#x27;Πρόχειρο&#x27;</span>,
+    <span class="hljs-string">&#x27;published&#x27;</span>, <span class="hljs-string">&#x27;live&#x27;</span> =&gt; <span class="hljs-string">&#x27;Δημοσιευμένο&#x27;</span>,
+    <span class="hljs-keyword">default</span> =&gt; <span class="hljs-string">&#x27;Άγνωστο&#x27;</span>,
+};
+</code></pre><p>Διαφορές από το <code>switch</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>switch</code></th>
+<th><code>match</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Σύγκριση</td>
+<td><code>==</code> (χαλαρή)</td>
+<td><code>===</code> (αυστηρή)</td>
+</tr>
+<tr>
+<td>Επιστρέφει τιμή</td>
+<td>όχι</td>
+<td><strong>ναι</strong></td>
+</tr>
+<tr>
+<td><code>break</code></td>
+<td>χρειάζεται</td>
+<td>δεν υπάρχει</td>
+</tr>
+<tr>
+<td>Τιμή που δεν καλύπτεται</td>
+<td>τίποτα</td>
+<td><code>UnhandledMatchError</code></td>
+</tr>
+</tbody></table>
+<p>Κόλπο με <code>match (true)</code> για εύρη:</p>
+<pre><code class="hljs language-php"><span class="hljs-variable">$grade</span> = <span class="hljs-keyword">match</span> (<span class="hljs-literal">true</span>) {
+    <span class="hljs-variable">$score</span> &gt;= <span class="hljs-number">90</span> =&gt; <span class="hljs-string">&#x27;Άριστα&#x27;</span>,
+    <span class="hljs-variable">$score</span> &gt;= <span class="hljs-number">50</span> =&gt; <span class="hljs-string">&#x27;Πέρασε&#x27;</span>,
+    <span class="hljs-keyword">default</span> =&gt; <span class="hljs-string">&#x27;Κόπηκε&#x27;</span>,
+};
+</code></pre><h3>3. 🆕 Nullsafe operator <code>?-&gt;</code></h3>
+<p>Όπως το <code>?.</code> της JS: αν κάτι στη μέση είναι <code>null</code>, όλη η έκφραση δίνει <code>null</code> χωρίς σφάλμα.</p>
+<pre><code class="hljs language-php"><span class="hljs-comment">// Πριν</span>
+<span class="hljs-variable">$country</span> = <span class="hljs-literal">null</span>;
+<span class="hljs-keyword">if</span> (<span class="hljs-variable">$user</span> !== <span class="hljs-literal">null</span> &amp;&amp; <span class="hljs-variable">$user</span>-&gt;<span class="hljs-title function_ invoke__">getAddress</span>() !== <span class="hljs-literal">null</span>) {
+    <span class="hljs-variable">$country</span> = <span class="hljs-variable">$user</span>-&gt;<span class="hljs-title function_ invoke__">getAddress</span>()-&gt;country;
+}
+
+<span class="hljs-comment">// Τώρα</span>
+<span class="hljs-variable">$country</span> = <span class="hljs-variable">$user</span>?-&gt;<span class="hljs-title function_ invoke__">getAddress</span>()?-&gt;country ?? <span class="hljs-string">&#x27;Άγνωστη&#x27;</span>;
+</code></pre><h3>4. 🆕 <code>str_contains</code>, <code>str_starts_with</code>, <code>str_ends_with</code></h3>
+<pre><code class="hljs language-php"><span class="hljs-title function_ invoke__">str_contains</span>(<span class="hljs-variable">$email</span>, <span class="hljs-string">&#x27;@&#x27;</span>);          <span class="hljs-comment">// αντί για strpos(...) !== false</span>
+<span class="hljs-title function_ invoke__">str_starts_with</span>(<span class="hljs-variable">$url</span>, <span class="hljs-string">&#x27;https://&#x27;</span>);
+<span class="hljs-title function_ invoke__">str_ends_with</span>(<span class="hljs-variable">$file</span>, <span class="hljs-string">&#x27;.php&#x27;</span>);
+</code></pre><h3>5. Μπόνους της 8.0</h3>
+<ul>
+<li><code>$object::class</code> αντί για <code>get_class($object)</code></li>
+<li><code>catch (Exception)</code> χωρίς μεταβλητή, αν δεν τη χρειάζεσαι</li>
+<li>Trailing comma και στις λίστες παραμέτρων</li>
+</ul>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week01/day02/exercise.php</code> (με <code>strict_types</code>):</p>
+<ol>
+<li>Function <code>httpMessage(int $code): string</code> με <code>match</code>: 200 → «OK», 201 → «Created», 301 και 302 → «Redirect», 404 → «Not Found», 500 → «Server Error», αλλιώς «Unknown».</li>
+<li>Function <code>ageGroup(int $age): string</code> με <code>match (true)</code>: &lt;13 παιδί, &lt;18 έφηβος, &lt;65 ενήλικας, αλλιώς senior.</li>
+<li>Τι γίνεται αν αφαιρέσεις το <code>default</code> και δώσεις άγνωστη τιμή; Πιάσε το <code>UnhandledMatchError</code> με <code>try</code>/<code>catch</code>.</li>
+<li>Function <code>makeSlug(string $text, string $separator = &#39;-&#39;, bool $lowercase = true): string</code>. Κάλεσέ τη με <code>lowercase: false</code> χωρίς να δώσεις <code>separator</code>.</li>
+<li>Φτιάξε δύο μικρές κλάσεις <code>User</code> (με <code>?Address $address</code>) και <code>Address</code> (με <code>string $city</code>). Τύπωσε <code>$user?-&gt;address?-&gt;city ?? &#39;Χωρίς πόλη&#39;</code> για χρήστη με και χωρίς διεύθυνση.</li>
+<li>Function <code>validateUrl(string $url): bool</code>, που ελέγχει ότι ξεκινά με <code>https://</code> και δεν τελειώνει σε <code>.exe</code>.</li>
+<li>Τύπωσε <code>$user::class</code>.</li>
+<li><strong>Bonus:</strong> ξαναγράψε ένα <code>switch</code> από παλιό δικό σου κώδικα σε <code>match</code>.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 1 – Μέρα 2&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week01/day02/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week01/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/day03/index.html">Επόμενη →</a></footer>
+</body>
+</html>

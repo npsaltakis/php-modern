@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 1 – Μέρα 3: Constructor promotion, readonly, new στις προεπιλογές 🏗️</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week01/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/day04/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 1 – Μέρα 3: Constructor promotion, <code>readonly</code>, <code>new</code> στις προεπιλογές 🏗️</h1>
+<p>Οι κλάσεις στην PHP 8 γράφονται με τον μισό κώδικα και είναι πιο ασφαλείς.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. 🆕 8.0: Constructor property promotion</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// Πριν: κάθε πεδίο γραμμένο 3 φορές</span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Movie</span>
+</span>{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$title</span>;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$year</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$title</span>, <span class="hljs-keyword">int</span> <span class="hljs-variable">$year</span></span>)
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;title = <span class="hljs-variable">$title</span>;
+        <span class="hljs-variable language_">$this</span>-&gt;year = <span class="hljs-variable">$year</span>;
+    }
+}
+
+<span class="hljs-comment">// Τώρα</span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Movie</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$title</span>,
+        <span class="hljs-keyword">private</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$year</span>,
+    </span>) </span>{}
+}
+</code></pre><p>Βάζεις visibility (<code>public</code> / <code>protected</code> / <code>private</code>) στην παράμετρο, και η PHP φτιάχνει μόνη της το property και την ανάθεση.</p>
+<h3>2. 🆕 8.1: <code>readonly</code> properties</h3>
+<p>Γράφεται <strong>μία φορά</strong> (μέσα στην κλάση, συνήθως στον constructor) και μετά δεν αλλάζει.</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Movie</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">readonly</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$title</span>,
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">readonly</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$year</span>,
+    </span>) </span>{}
+}
+
+<span class="hljs-variable">$m</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Movie</span>(<span class="hljs-string">&#x27;Rocky&#x27;</span>, <span class="hljs-number">1976</span>);
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$m</span>-&gt;title;        <span class="hljs-comment">// ✅ διαβάζεται απ&#x27; έξω</span>
+<span class="hljs-variable">$m</span>-&gt;title = <span class="hljs-string">&#x27;Rambo&#x27;</span>;   <span class="hljs-comment">// ❌ Error: Cannot modify readonly property</span>
+</code></pre><p>Με <code>public readonly</code> δεν χρειάζονται getters.</p>
+<p>✅ <strong>Καλή πρακτική: immutability.</strong> Τα objects που δεν αλλάζουν είναι πιο εύκολα στο debugging. Αν θες «αλλαγή», φτιάχνεις <strong>νέο</strong> object:</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">withYear</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$year</span></span>): <span class="hljs-title">static</span>
+</span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">static</span>(<span class="hljs-variable language_">$this</span>-&gt;title, <span class="hljs-variable">$year</span>);
+}
+</code></pre><p>(Την 8.5 θα δούμε το <code>clone</code> with, που το κάνει πιο εύκολο.)</p>
+<h3>3. 🆕 8.1: <code>new</code> στις προεπιλεγμένες τιμές</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Logger</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">private</span> Formatter <span class="hljs-variable">$formatter</span> = <span class="hljs-keyword">new</span> DefaultFormatter(<span class="hljs-params"></span>),
+    </span>) </span>{}
+}
+</code></pre><h3>4. Named arguments στον constructor</h3>
+<p>Με promotion, ο constructor γίνεται σαν «φόρμα»:</p>
+<pre><code class="hljs language-php"><span class="hljs-variable">$movie</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Movie</span>(title: <span class="hljs-string">&#x27;Rocky&#x27;</span>, year: <span class="hljs-number">1976</span>);
+</code></pre><h3>5. Πού χρησιμοποιούνται: DTO και Value Object</h3>
+<ul>
+<li><strong>DTO</strong> (Data Transfer Object): απλό «κουτί» δεδομένων, π.χ. τα δεδομένα μιας φόρμας. Αντί για <code>array</code> με κλειδιά-strings, έχεις κλάση με τύπους.</li>
+<li><strong>Value Object</strong>: έχει αξία από την τιμή του, π.χ. <code>Email</code> ή <code>Money</code>. Ελέγχει τον εαυτό του στον constructor.</li>
+</ul>
+<pre><code class="hljs language-php"><span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Email</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">public</span> <span class="hljs-keyword">readonly</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$value</span></span>)
+    </span>{
+        <span class="hljs-keyword">if</span> (!<span class="hljs-title function_ invoke__">filter_var</span>(<span class="hljs-variable">$value</span>, FILTER_VALIDATE_EMAIL)) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">InvalidArgumentException</span>(<span class="hljs-string">&quot;Μη έγκυρο email: <span class="hljs-subst">$value</span>&quot;</span>);
+        }
+    }
+}
+</code></pre><p>Αν υπάρχει object <code>Email</code>, <strong>ξέρεις</strong> ότι είναι έγκυρο.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week01/day03/exercise.php</code>:</p>
+<ol>
+<li>Κλάση <code>Movie</code> με promotion και <code>public readonly</code>: <code>title</code>, <code>year</code>, <code>rating</code> (float).</li>
+<li>Δοκίμασε να αλλάξεις το <code>rating</code> και πιάσε το <code>Error</code>.</li>
+<li>Μέθοδος <code>withRating(float $rating): static</code>, που επιστρέφει <strong>νέο</strong> <code>Movie</code>. Τύπωσε και το παλιό και το νέο.</li>
+<li>Μέθοδος <code>age(): int</code> (τρέχουσα χρονιά μείον <code>year</code>).</li>
+<li>Value Object <code>Rating</code>: δέχεται float 0–10, αλλιώς <code>InvalidArgumentException</code>. Άλλαξε το <code>Movie</code> να έχει <code>Rating $rating</code> αντί για float.</li>
+<li>Value Object <code>Email</code>, όπως στη θεωρία. Δοκίμασε έγκυρο και άκυρο email.</li>
+<li>Κλάση <code>MovieList</code> με <code>private array $movies = []</code> και μεθόδους <code>add(Movie $m): void</code> και <code>count(): int</code>.</li>
+<li><strong>Bonus:</strong> πρόσθεσε <code>public function __construct(private Clock $clock = new SystemClock())</code> στο <code>Movie</code>, ώστε το <code>age()</code> να παίρνει τη χρονιά από ένα <code>Clock</code>. Γιατί αυτό βοηθάει στα tests;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 1 – Μέρα 3&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week01/day03/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week01/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/day04/index.html">Επόμενη →</a></footer>
+</body>
+</html>

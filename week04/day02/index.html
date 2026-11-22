@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 4 – Μέρα 2: SOLID (1): S, O, L 🏛️</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week04/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day03/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 4 – Μέρα 2: SOLID (1): S, O, L 🏛️</h1>
+<p>Πέντε αρχές για κώδικα που αλλάζει χωρίς να σπάει. Σήμερα οι τρεις πρώτες.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>S: Single Responsibility (Μία ευθύνη)</h3>
+<blockquote>
+<p>Μια κλάση πρέπει να έχει <strong>έναν λόγο να αλλάξει</strong>.</p>
+</blockquote>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Κάνει τα πάντα</span>
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">InvoiceService</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">process</span>(<span class="hljs-params">Invoice <span class="hljs-variable">$i</span></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-comment">// υπολογίζει σύνολα, ΦΠΑ</span>
+        <span class="hljs-comment">// φτιάχνει PDF</span>
+        <span class="hljs-comment">// στέλνει email</span>
+        <span class="hljs-comment">// γράφει στη βάση</span>
+    }
+}
+</code></pre><p>Αλλάζει αν αλλάξει ο ΦΠΑ, το σχέδιο του PDF, ο mail server ή η βάση: 4 λόγοι!</p>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ✅</span>
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">InvoiceCalculator</span> </span>{}     <span class="hljs-comment">// σύνολα, ΦΠΑ</span>
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">InvoicePdfRenderer</span> </span>{}    <span class="hljs-comment">// PDF</span>
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">InvoiceMailer</span> </span>{}         <span class="hljs-comment">// email</span>
+<span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">InvoiceRepository</span> </span>{}       <span class="hljs-comment">// αποθήκευση</span>
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ProcessInvoice</span>           // ο «μαέστρος»: μόνο συντονίζει
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">private</span> InvoiceCalculator <span class="hljs-variable">$calculator</span>,
+        <span class="hljs-keyword">private</span> InvoicePdfRenderer <span class="hljs-variable">$pdf</span>,
+        <span class="hljs-keyword">private</span> InvoiceMailer <span class="hljs-variable">$mailer</span>,
+        <span class="hljs-keyword">private</span> InvoiceRepository <span class="hljs-variable">$invoices</span>,
+    </span>) </span>{}
+}
+</code></pre><p>🔎 <strong>Σημάδια:</strong> ονόματα σαν <code>...Manager</code>, μέθοδοι με «and» (<code>validateAndSave</code>), πολλά <code>use</code> από άσχετα μεταξύ τους πράγματα.</p>
+<h3>O: Open / Closed (Ανοιχτή σε επέκταση, κλειστή σε τροποποίηση)</h3>
+<blockquote>
+<p>Προσθέτεις συμπεριφορά <strong>με νέο κώδικα</strong>, όχι αλλάζοντας τον παλιό.</p>
+</blockquote>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Κάθε νέος τρόπος πληρωμής = αλλαγή εδώ</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">fee</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$method</span>, <span class="hljs-keyword">int</span> <span class="hljs-variable">$amount</span></span>): <span class="hljs-title">int</span>
+</span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-keyword">match</span> (<span class="hljs-variable">$method</span>) {
+        <span class="hljs-string">&#x27;card&#x27;</span> =&gt; (<span class="hljs-keyword">int</span>) (<span class="hljs-variable">$amount</span> * <span class="hljs-number">0.015</span>),
+        <span class="hljs-string">&#x27;paypal&#x27;</span> =&gt; (<span class="hljs-keyword">int</span>) (<span class="hljs-variable">$amount</span> * <span class="hljs-number">0.034</span>) + <span class="hljs-number">35</span>,
+        <span class="hljs-string">&#x27;bank&#x27;</span> =&gt; <span class="hljs-number">0</span>,
+    };
+}
+</code></pre><pre><code class="hljs language-php"><span class="hljs-comment">// ✅ Νέος τρόπος = νέα κλάση</span>
+<span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">PaymentMethod</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">fee</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$amount</span></span>): <span class="hljs-title">int</span></span>;
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Card</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">PaymentMethod</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">fee</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$amount</span></span>): <span class="hljs-title">int</span>
+    </span>{
+        <span class="hljs-keyword">return</span> (<span class="hljs-keyword">int</span>) (<span class="hljs-variable">$amount</span> * <span class="hljs-number">0.015</span>);
+    }
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Checkout</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">total</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$amount</span>, PaymentMethod <span class="hljs-variable">$method</span></span>): <span class="hljs-title">int</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-variable">$amount</span> + <span class="hljs-variable">$method</span>-&gt;<span class="hljs-title function_ invoke__">fee</span>(<span class="hljs-variable">$amount</span>);
+    }
+}
+</code></pre><p>💡 Όχι υπερβολές: ένα <code>match</code> σε <strong>enum</strong> που δεν αλλάζει συχνά είναι μια χαρά. Το OCP αξίζει όταν οι παραλλαγές <strong>μεγαλώνουν</strong>.</p>
+<h3>L: Liskov Substitution</h3>
+<blockquote>
+<p>Μια υλοποίηση πρέπει να μπορεί να <strong>αντικαταστήσει</strong> τον «γονιό» της χωρίς εκπλήξεις.</p>
+</blockquote>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Το κλασικό: ορθογώνιο / τετράγωνο</span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Rectangle</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">setWidth</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$w</span></span>): <span class="hljs-title">void</span> </span>{ <span class="hljs-variable language_">$this</span>-&gt;width = <span class="hljs-variable">$w</span>; }
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">setHeight</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$h</span></span>): <span class="hljs-title">void</span> </span>{ <span class="hljs-variable language_">$this</span>-&gt;height = <span class="hljs-variable">$h</span>; }
+}
+
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Square</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">Rectangle</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">setWidth</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$w</span></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;width = <span class="hljs-variable">$w</span>;
+        <span class="hljs-variable language_">$this</span>-&gt;height = <span class="hljs-variable">$w</span>;   <span class="hljs-comment">// 😱 αλλάζει και το ύψος</span>
+    }
+}
+<span class="hljs-comment">// Κώδικας που κάνει setWidth(5) και setHeight(4) περιμένει εμβαδόν 20 και παίρνει 16.</span>
+</code></pre><p>Παραβιάσεις που βλέπεις συχνά:</p>
+<ul>
+<li>Μέθοδος του interface που στην υλοποίηση κάνει <code>throw new Exception(&#39;Not supported&#39;)</code></li>
+<li>Υλοποίηση που ζητάει <strong>περισσότερα</strong> (στενότερους τύπους παραμέτρων) ή δίνει <strong>λιγότερα</strong> (γενικότερη επιστροφή)</li>
+<li>Το <code>ReadOnlyStorage implements Storage</code> με <code>save()</code> που δεν κάνει τίποτα</li>
+</ul>
+<p>✅ Η λύση είναι συνήθως: μικρότερα interfaces (αύριο: I) και immutable values.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week04/day02/exercise.php</code>:</p>
+<ol>
+<li><strong>S:</strong> γράψε μια «θεόκλαση» <code>UserManager</code> με <code>register()</code> που ελέγχει τα δεδομένα, κάνει hash τον κωδικό, «αποθηκεύει» (σε array) και «στέλνει» email (echo). Μετά χώρισέ την σε <code>UserValidator</code>, <code>PasswordHasher</code>, <code>UserRepository</code> (interface + InMemory), <code>WelcomeMailer</code> και <code>RegisterUser</code>.</li>
+<li>Γράψε ποιος είναι ο <strong>ένας</strong> λόγος αλλαγής για κάθε κλάση.</li>
+<li><strong>O:</strong> σύστημα εκπτώσεων με interface <code>DiscountRule</code> (<code>appliesTo(Cart): bool</code>, <code>amount(Cart): int</code>) και κανόνες <code>OverHundred</code>, <code>BlackFriday</code>, <code>FirstOrder</code>. Η <code>Cart</code> εφαρμόζει τον μεγαλύτερο.</li>
+<li>Πρόσθεσε νέο κανόνα <code>StudentDiscount</code> <strong>χωρίς</strong> να αλλάξεις καμία υπάρχουσα κλάση.</li>
+<li><strong>L:</strong> γράψε το παράδειγμα Rectangle / Square και ένα <code>assert</code> που αποτυγχάνει.</li>
+<li>Διόρθωσέ το: interface <code>Shape</code> με <code>area()</code>, και <code>Rectangle</code> / <code>Square</code> ως ξεχωριστές <code>final readonly</code> κλάσεις.</li>
+<li>Βρες σε κώδικα της δουλειάς σου μια κλάση που παραβιάζει το S και σημείωσε σε τι θα τη χώριζες.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 4 – Μέρα 2&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week04/day02/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week04/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day03/index.html">Επόμενη →</a></footer>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 2 – Μέρα 5: PHP 8.5: pipe |>, clone with, #[\NoDiscard], array_first 🚀</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week02/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/weekend/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 2 – Μέρα 5: PHP 8.5: pipe <code>|&gt;</code>, <code>clone</code> with, <code>#[\NoDiscard]</code>, <code>array_first</code> 🚀</h1>
+<p>Η πιο πρόσφατη έκδοση (Νοέμβριος 2025). Το ddev τρέχει ήδη 8.5.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. 🆕 Pipe operator <code>|&gt;</code></h3>
+<p>Περνάει την τιμή από αριστερά ως <strong>όρισμα</strong> στο callable δεξιά. Διαβάζεται από πάνω προς τα κάτω, όχι από μέσα προς τα έξω.</p>
+<pre><code class="hljs language-php"><span class="hljs-comment">// Πριν: από μέσα προς τα έξω 😵</span>
+<span class="hljs-variable">$slug</span> = <span class="hljs-title function_ invoke__">str_replace</span>(<span class="hljs-string">&#x27; &#x27;</span>, <span class="hljs-string">&#x27;-&#x27;</span>, <span class="hljs-title function_ invoke__">strtolower</span>(<span class="hljs-title function_ invoke__">trim</span>(<span class="hljs-variable">$title</span>)));
+
+<span class="hljs-comment">// Τώρα</span>
+<span class="hljs-variable">$slug</span> = <span class="hljs-variable">$title</span>
+    |&gt; <span class="hljs-title function_ invoke__">trim</span>(...)
+    |&gt; <span class="hljs-title function_ invoke__">strtolower</span>(...)
+    |&gt; (<span class="hljs-function"><span class="hljs-keyword">fn</span>(<span class="hljs-params"><span class="hljs-variable">$s</span></span>) =&gt;</span> <span class="hljs-title function_ invoke__">str_replace</span>(<span class="hljs-string">&#x27; &#x27;</span>, <span class="hljs-string">&#x27;-&#x27;</span>, <span class="hljs-variable">$s</span>));
+</code></pre><ul>
+<li>Δεξιά μπαίνει callable που δέχεται <strong>μία</strong> παράμετρο. Γι&#39; αυτό είναι ιδανικό το first-class callable <code>(...)</code> της εβδ. 1.</li>
+<li>Για functions με περισσότερες παραμέτρους, τις τυλίγεις σε <code>fn</code> <strong>μέσα σε παρενθέσεις</strong>.</li>
+</ul>
+<h3>2. 🆕 <code>clone</code> with</h3>
+<p>Αντίγραφο με αλλαγμένα πεδία, <strong>και σε readonly</strong>:</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">readonly</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Money</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$amount</span>,
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$currency</span>,
+    </span>) </span>{}
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">withAmount</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$amount</span></span>): <span class="hljs-title">static</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">clone</span>(<span class="hljs-variable language_">$this</span>, [<span class="hljs-string">&#x27;amount&#x27;</span> =&gt; <span class="hljs-variable">$amount</span>]);
+    }
+}
+</code></pre><p>Πριν χρειαζόταν <code>new static(...)</code> με όλα τα πεδία ξανά. Τώρα τα «withers» είναι μία γραμμή.</p>
+<h3>3. 🆕 <code>#[\NoDiscard]</code></h3>
+<p>Προειδοποίηση αν κάποιος <strong>αγνοήσει</strong> την τιμή επιστροφής:</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">#[\NoDiscard</span>(<span class="hljs-string">&#x27;Έλεγξε αν αποθηκεύτηκε&#x27;</span>)<span class="hljs-meta">]</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">save</span>(<span class="hljs-params">Movie <span class="hljs-variable">$m</span></span>): <span class="hljs-title">bool</span> </span>{}
+
+<span class="hljs-title function_ invoke__">save</span>(<span class="hljs-variable">$movie</span>);          <span class="hljs-comment">// ⚠️ Warning: η τιμή επιστροφής αγνοήθηκε</span>
+<span class="hljs-variable">$ok</span> = <span class="hljs-title function_ invoke__">save</span>(<span class="hljs-variable">$movie</span>);    <span class="hljs-comment">// ✅</span>
+(<span class="hljs-keyword">void</span>) <span class="hljs-title function_ invoke__">save</span>(<span class="hljs-variable">$movie</span>);   <span class="hljs-comment">// ✅ «ξέρω τι κάνω, το αγνοώ σκόπιμα»</span>
+</code></pre><p>Ταιριάζει τέλεια με τα immutable objects: το <code>$money-&gt;withAmount(5);</code> χωρίς ανάθεση είναι σχεδόν πάντα bug.</p>
+<h3>4. 🆕 <code>array_first()</code> / <code>array_last()</code></h3>
+<pre><code class="hljs language-php"><span class="hljs-title function_ invoke__">array_first</span>([<span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">5</span>]);   <span class="hljs-comment">// 3</span>
+<span class="hljs-title function_ invoke__">array_last</span>([<span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">5</span>]);    <span class="hljs-comment">// 5</span>
+<span class="hljs-title function_ invoke__">array_first</span>([]);          <span class="hljs-comment">// null</span>
+</code></pre><p>Πριν: <code>reset()</code> / <code>end()</code>, που μετακινούσαν τον εσωτερικό δείκτη, ή <code>$arr[array_key_first($arr)]</code>.</p>
+<h3>5. 🆕 URI extension</h3>
+<p>Ασφαλής ανάλυση URL κατά τα πρότυπα (αντί για το <code>parse_url</code>, που έχει παγίδες):</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">use</span> <span class="hljs-title">Uri</span>\<span class="hljs-title">Rfc3986</span>\<span class="hljs-title">Uri</span>;
+
+<span class="hljs-variable">$uri</span> = <span class="hljs-title class_">Uri</span>::<span class="hljs-title function_ invoke__">parse</span>(<span class="hljs-string">&#x27;https://example.com/movies?id=5&#x27;</span>);
+<span class="hljs-variable">$uri</span>-&gt;<span class="hljs-title function_ invoke__">getHost</span>();   <span class="hljs-comment">// example.com</span>
+<span class="hljs-variable">$uri</span>-&gt;<span class="hljs-title function_ invoke__">getPath</span>();   <span class="hljs-comment">// /movies</span>
+</code></pre><p>(Υπάρχει και το <code>Uri\WhatWg\Url</code>, που ακολουθεί τον τρόπο των browsers.)</p>
+<h3>6. Μικρότερα</h3>
+<ul>
+<li><code>#[\Override]</code> και σε <strong>properties</strong></li>
+<li><code>final</code> στο constructor promotion: <code>public function __construct(final public string $id)</code></li>
+<li>Closures και first-class callables μέσα σε <strong>σταθερές εκφράσεις</strong> (π.χ. προεπιλογές attributes)</li>
+<li>Backtrace και στα fatal errors (π.χ. όταν τελειώνει ο χρόνος εκτέλεσης)</li>
+</ul>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week02/day05/exercise.php</code>:</p>
+<ol>
+<li>Με <code>|&gt;</code>: function <code>slugify(string $s): string</code> (trim → lowercase → κενά σε <code>-</code> → αφαίρεση ό,τι δεν είναι <code>a-z0-9-</code> με <code>preg_replace</code>).</li>
+<li>Με <code>|&gt;</code>: από πίνακα ταινιών βγάλε το string «Creed, Rambo, Rocky» (filter → map τίτλων → sort → implode). Υπόδειξη: κάθε βήμα σε <code>(fn($x) =&gt; ...)</code>.</li>
+<li><code>readonly class Money</code> με <code>withAmount()</code> και <code>add(Money $other): static</code> (με <code>clone</code> with). Πέτα exception αν διαφέρει το νόμισμα.</li>
+<li>Βάλε <code>#[\NoDiscard]</code> στο <code>add()</code>. Γράψε <code>$a-&gt;add($b);</code> χωρίς ανάθεση και δες το warning.</li>
+<li><code>array_first</code> / <code>array_last</code> σε πίνακα ταινιών ταξινομημένων κατά rating: η καλύτερη και η χειρότερη.</li>
+<li>Με <code>Uri::parse</code>: από <code>https://www.themoviedb.org/movie/1366-rocky?language=el</code> βγάλε host, path και query.</li>
+<li>Ξαναγράψε το bonus <code>pipe()</code> της εβδ. 1 με τον τελεστή <code>|&gt;</code>. Ποιο διαβάζεται καλύτερα;</li>
+<li><strong>Bonus:</strong> γράψε σε 3 γραμμές τι από τα 8.x θα χρησιμοποιούσες <strong>αύριο</strong> στη δουλειά.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 2 – Μέρα 5&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week02/day05/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week02/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/weekend/index.html">Επόμενη →</a></footer>
+</body>
+</html>

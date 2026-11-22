@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Λεξικό όρων · PHP</title>
+<link rel="stylesheet" href="tools/site.css">
+<script src="tools/theme.js"></script>
+<link rel="stylesheet" href="tools/glossary.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Πρόγραμμα</a><span>📖 Λεξικό</span><span></span></header>
+<main class="glossary">
+  <h1>📖 Λεξικό όρων</h1>
+  <input id="q" type="search" placeholder="Αναζήτηση… (π.χ. match, readonly, enum, SOLID)" autofocus autocomplete="off">
+  <nav class="chips"><a href="#php-8-0">PHP 8.0</a></nav>
+  <p id="count" class="muted">1 όροι</p>
+  <section class="cat" id="php-8-0"><h2>PHP 8.0</h2><article class="term" id="match" data-search="`match` σαν `switch`, αλλα επιστρεφει τιμη και συγκρινει με `===`.
+📍 [εβδ. 1 · μ2](week01/day02/readme.md)"><h3><code>match</code></h3><p>Σαν <code>switch</code>, αλλά επιστρέφει τιμή και συγκρίνει με <code>===</code>.
+📍 <a href="week01/day02/index.html">Εβδ. 1 · Μ2</a></p>
+</article></section>
+  <p id="empty" class="muted" hidden>Δεν βρέθηκε τίποτα. Ρώτα με και το προσθέτουμε!</p>
+</main>
+<script>
+const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const q = document.getElementById("q");
+const terms = [...document.querySelectorAll(".term")];
+const filter = () => {
+  const words = norm(q.value.trim()).split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const t of terms) {
+    const ok = words.every((w) => t.dataset.search.includes(w));
+    t.hidden = !ok;
+    if (ok) shown++;
+  }
+  for (const s of document.querySelectorAll(".cat")) s.hidden = !s.querySelector(".term:not([hidden])");
+  document.getElementById("count").textContent = words.length ? shown + " από 1 όρους" : "1 όροι";
+  document.getElementById("empty").hidden = shown > 0;
+  history.replaceState(null, "", q.value ? "#q=" + encodeURIComponent(q.value) : location.pathname);
+};
+q.addEventListener("input", filter);
+if (location.hash.startsWith("#q=")) { q.value = decodeURIComponent(location.hash.slice(3)); filter(); }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+  if (e.key === "Escape") { q.value = ""; filter(); }
+});
+</script>
+</body>
+</html>

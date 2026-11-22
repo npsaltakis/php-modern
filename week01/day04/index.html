@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 1 – Μέρα 4: Enums 🏷️</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week01/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/day05/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 1 – Μέρα 4: Enums 🏷️</h1>
+<p>🆕 <strong>PHP 8.1.</strong> Τέλος οι σταθερές <code>const STATUS_DRAFT = 1;</code> και τα «μαγικά» strings.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Το πρόβλημα</h3>
+<pre><code class="hljs language-php"><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">setStatus</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$status</span></span>) </span>{}
+<span class="hljs-title function_ invoke__">setStatus</span>(<span class="hljs-string">&#x27;pubilshed&#x27;</span>);   <span class="hljs-comment">// typo: κανείς δεν το καταλαβαίνει</span>
+</code></pre><h3>2. Pure enum</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">enum</span> <span class="hljs-title">Status</span>
+</span>{
+    <span class="hljs-keyword">case</span> Draft;
+    <span class="hljs-keyword">case</span> Published;
+    <span class="hljs-keyword">case</span> Archived;
+}
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">setStatus</span>(<span class="hljs-params">Status <span class="hljs-variable">$status</span></span>) </span>{}
+<span class="hljs-title function_ invoke__">setStatus</span>(<span class="hljs-title class_">Status</span>::<span class="hljs-variable constant_">Published</span>);   <span class="hljs-comment">// ✅ τα typos τα πιάνει ο editor και η PHP</span>
+</code></pre><p>Τα cases είναι <strong>objects</strong> (singletons): <code>Status::Draft === Status::Draft</code> δίνει <code>true</code>.</p>
+<h3>3. Backed enum: με τιμή <code>string</code> ή <code>int</code></h3>
+<p>Για αποθήκευση σε βάση ή JSON:</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">enum</span> <span class="hljs-title">Status</span>: <span class="hljs-title">string</span>
+</span>{
+    <span class="hljs-keyword">case</span> Draft = <span class="hljs-string">&#x27;draft&#x27;</span>;
+    <span class="hljs-keyword">case</span> Published = <span class="hljs-string">&#x27;published&#x27;</span>;
+}
+
+<span class="hljs-title class_">Status</span>::<span class="hljs-variable constant_">Published</span>-&gt;value;          <span class="hljs-comment">// &#x27;published&#x27;</span>
+<span class="hljs-title class_">Status</span>::<span class="hljs-variable constant_">Published</span>-&gt;name;           <span class="hljs-comment">// &#x27;Published&#x27;</span>
+<span class="hljs-title class_">Status</span>::<span class="hljs-keyword">from</span>(<span class="hljs-string">&#x27;draft&#x27;</span>);             <span class="hljs-comment">// Status::Draft</span>
+<span class="hljs-title class_">Status</span>::<span class="hljs-keyword">from</span>(<span class="hljs-string">&#x27;xyz&#x27;</span>);               <span class="hljs-comment">// ❌ ValueError</span>
+<span class="hljs-title class_">Status</span>::<span class="hljs-title function_ invoke__">tryFrom</span>(<span class="hljs-string">&#x27;xyz&#x27;</span>);            <span class="hljs-comment">// null</span>
+<span class="hljs-title class_">Status</span>::<span class="hljs-title function_ invoke__">cases</span>();                   <span class="hljs-comment">// [Status::Draft, Status::Published]</span>
+</code></pre><h3>4. Μέθοδοι, interfaces, σταθερές</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">enum</span> <span class="hljs-title">Status</span>: <span class="hljs-title">string</span>
+</span>{
+    <span class="hljs-keyword">case</span> Draft = <span class="hljs-string">&#x27;draft&#x27;</span>;
+    <span class="hljs-keyword">case</span> Published = <span class="hljs-string">&#x27;published&#x27;</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">label</span>(<span class="hljs-params"></span>): <span class="hljs-title">string</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">match</span> (<span class="hljs-variable language_">$this</span>) {
+            <span class="hljs-built_in">self</span>::<span class="hljs-variable constant_">Draft</span> =&gt; <span class="hljs-string">&#x27;Πρόχειρο&#x27;</span>,
+            <span class="hljs-built_in">self</span>::<span class="hljs-variable constant_">Published</span> =&gt; <span class="hljs-string">&#x27;Δημοσιευμένο&#x27;</span>,
+        };
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">isVisible</span>(<span class="hljs-params"></span>): <span class="hljs-title">bool</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span> === <span class="hljs-built_in">self</span>::<span class="hljs-variable constant_">Published</span>;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">static</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">default</span>(<span class="hljs-params"></span>): <span class="hljs-title">self</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">self</span>::<span class="hljs-variable constant_">Draft</span>;
+    }
+}
+
+<span class="hljs-keyword">echo</span> <span class="hljs-title class_">Status</span>::<span class="hljs-variable constant_">Draft</span>-&gt;<span class="hljs-title function_ invoke__">label</span>();   <span class="hljs-comment">// Πρόχειρο</span>
+</code></pre><p>💡 Το <code>match ($this)</code> χωρίς <code>default</code> είναι εξαιρετικό: αν προσθέσεις νέο case και ξεχάσεις να το καλύψεις, σκάει αμέσως (και το PHPStan σού το λέει πριν τρέξεις).</p>
+<p>Ένα enum μπορεί να κάνει <code>implements</code> interface, αλλά <strong>δεν</strong> έχει properties ή state και δεν κάνει <code>extends</code>.</p>
+<h3>5. Πότε enum</h3>
+<ul>
+<li>✅ Κλειστή λίστα τιμών: status, ρόλοι, τύποι πληρωμής, μέρες, μεγέθη.</li>
+<li>❌ Λίστα που αλλάζει από διαχειριστή (κατηγορίες προϊόντων): αυτή πάει στη βάση.</li>
+</ul>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week01/day04/exercise.php</code>:</p>
+<ol>
+<li>Backed enum <code>Genre: string</code> με <code>Action</code>, <code>Drama</code>, <code>Comedy</code>, <code>SciFi</code> (τιμές <code>&#39;action&#39;</code> κ.λπ.).</li>
+<li>Μέθοδος <code>label(): string</code> με ελληνικά ονόματα (με <code>match</code>).</li>
+<li>Μέθοδος <code>emoji(): string</code> (💥 🎭 😂 🚀).</li>
+<li>Τύπωσε όλα τα είδη με <code>Genre::cases()</code>: «🚀 Επιστημονική φαντασία (scifi)».</li>
+<li><code>Genre::from(&#39;drama&#39;)</code> και <code>Genre::tryFrom(&#39;horror&#39;) ?? Genre::Drama</code>.</li>
+<li>Κλάση <code>Movie</code> (readonly, από χτες) με πεδίο <code>Genre $genre</code>. Φτιάξε 4 ταινίες και φίλτραρε με <code>array_filter</code> όσες είναι <code>Genre::Action</code>.</li>
+<li>Pure enum <code>Suit</code> (♠ ♥ ♦ ♣) με μέθοδο <code>color(): string</code> (κόκκινο / μαύρο).</li>
+<li><strong>Bonus:</strong> πρόσθεσε στο <code>Genre</code> ένα νέο case <code>Horror</code> <strong>χωρίς</strong> να ενημερώσεις το <code>label()</code>. Τι γίνεται όταν το καλέσεις; Γιατί αυτό είναι καλό;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 1 – Μέρα 4&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week01/day04/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week01/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/day05/index.html">Επόμενη →</a></footer>
+</body>
+</html>

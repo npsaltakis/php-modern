@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 2 – Μέρα 1: PHP 8.2: readonly classes, DNF types, τέλος στα dynamic properties 🧱</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week01/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/day02/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 2 – Μέρα 1: PHP 8.2: <code>readonly</code> classes, DNF types, τέλος στα dynamic properties 🧱</h1>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. 🆕 <code>readonly class</code></h3>
+<p>Όλα τα properties γίνονται αυτόματα <code>readonly</code>. Ιδανικό για DTOs και Value Objects.</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">readonly</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Point</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$x</span>,
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$y</span>,
+    </span>) </span>{}
+}
+</code></pre><p>Κανόνες: όλα τα properties πρέπει να έχουν τύπο, και δεν μπορείς να προσθέσεις properties δυναμικά.</p>
+<h3>2. 🆕 Deprecated: dynamic properties</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">User</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$name</span>; }
+
+<span class="hljs-variable">$u</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">User</span>();
+<span class="hljs-variable">$u</span>-&gt;nmae = <span class="hljs-string">&#x27;Νίκος&#x27;</span>;   <span class="hljs-comment">// ⚠️ Deprecated στην 8.2 (θα γίνει Error)</span>
+</code></pre><p>Πριν, ένα typo έφτιαχνε σιωπηλά νέο property! Αν πραγματικά το θες (σπάνια), βάζεις <code>#[\AllowDynamicProperties]</code> στην κλάση. Το <code>stdClass</code> συνεχίζει να επιτρέπει dynamic properties.</p>
+<h3>3. 🆕 DNF types (Disjunctive Normal Form)</h3>
+<p>Συνδυασμός union και intersection, με παρενθέσεις:</p>
+<pre><code class="hljs language-php"><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">render</span>(<span class="hljs-params">(<span class="hljs-params"><span class="hljs-built_in">Countable</span>&amp;<span class="hljs-built_in">Traversable</span></span>)|<span class="hljs-keyword">array</span>|<span class="hljs-literal">null</span> <span class="hljs-variable">$items</span></span>): <span class="hljs-title">void</span> </span>{}
+</code></pre><p>Διαβάζεται: «ή κάτι που είναι <strong>και</strong> Countable <strong>και</strong> Traversable, ή πίνακας, ή null».</p>
+<h3>4. 🆕 <code>true</code>, <code>false</code>, <code>null</code> ως αυτόνομοι τύποι</h3>
+<pre><code class="hljs language-php"><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">isEnabled</span>(<span class="hljs-params"></span>): <span class="hljs-title">true</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>; }
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">find</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">User</span>|<span class="hljs-title">false</span> </span>{}       <span class="hljs-comment">// το κλασικό μοτίβο της PHP</span>
+</code></pre><h3>5. 🆕 Σταθερές μέσα σε traits</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">HasVersion</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">VERSION</span> = <span class="hljs-string">&#x27;1.0&#x27;</span>; }
+</code></pre><h3>6. 🆕 <code>#[\SensitiveParameter]</code></h3>
+<p>Κρύβει την τιμή από τα stack traces και τα logs. Χρησιμοποίησέ το για κωδικούς και κλειδιά.</p>
+<pre><code class="hljs language-php"><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">login</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$user</span>, <span class="hljs-meta">#[\SensitiveParameter</span><span class="hljs-meta">]</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$password</span></span>) </span>{}
+<span class="hljs-comment">// Στο trace φαίνεται: Object(SensitiveParameterValue)</span>
+</code></pre><h3>7. 🆕 Random extension</h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$r</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">\Random\Randomizer</span>();
+<span class="hljs-variable">$r</span>-&gt;<span class="hljs-title function_ invoke__">getInt</span>(<span class="hljs-number">1</span>, <span class="hljs-number">6</span>);
+<span class="hljs-variable">$r</span>-&gt;<span class="hljs-title function_ invoke__">shuffleArray</span>(<span class="hljs-variable">$cards</span>);
+<span class="hljs-variable">$r</span>-&gt;<span class="hljs-title function_ invoke__">pickArrayKeys</span>(<span class="hljs-variable">$arr</span>, <span class="hljs-number">2</span>);
+</code></pre><p>Είναι ασφαλέστερο και πιο ελέγξιμο από τα <code>rand()</code> / <code>shuffle()</code>. Στα tests βάζεις engine με seed για επαναλήψιμα αποτελέσματα.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week02/day01/exercise.php</code>:</p>
+<ol>
+<li><code>readonly class Coordinates</code> (lat, lng float) με έλεγχο ορίων στον constructor (lat ±90, lng ±180).</li>
+<li>Δοκίμασε να του αλλάξεις τιμή και πιάσε το <code>Error</code>.</li>
+<li>Κλάση <code>Product</code> (απλή, όχι readonly). Γράψε <code>$p-&gt;prise = 5</code> (typo!) και δες το deprecation.</li>
+<li>Function <code>countItems((Countable&amp;Traversable)|array $items): int</code>. Δοκίμασε με <code>[1, 2]</code> και με <code>new ArrayObject([1, 2, 3])</code>.</li>
+<li>Function <code>findById(array $users, int $id): array|false</code>. Χειρίσου το <code>false</code> σωστά, με <code>===</code>.</li>
+<li>Function <code>connect(string $host, #[\SensitiveParameter] string $password)</code> που κάνει <code>throw</code>. Τύπωσε το <code>$e-&gt;getTraceAsString()</code> και επιβεβαίωσε ότι ο κωδικός δεν φαίνεται.</li>
+<li>Με <code>Randomizer</code>: ρίξε 2 ζάρια 5 φορές, και ανακάτεψε μια τράπουλα 8 καρτών.</li>
+<li><strong>Bonus:</strong> <code>new Randomizer(new \Random\Engine\Mt19937(42))</code>: τρέξε 2 φορές και δες ότι βγαίνουν τα ίδια. Γιατί αυτό είναι χρήσιμο στα tests;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 2 – Μέρα 1&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week02/day01/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week01/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/day02/index.html">Επόμενη →</a></footer>
+</body>
+</html>

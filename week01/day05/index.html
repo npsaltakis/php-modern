@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 1 – Μέρα 5: Closures, fn, first-class callables, attributes ⚡</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week01/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/weekend/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 1 – Μέρα 5: Closures, <code>fn</code>, first-class callables, attributes ⚡</h1>
+<p>Functions ως τιμές, και «ετικέτες» πάνω στον κώδικα.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Closure (ανώνυμη function), με <code>use</code></h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$min</span> = <span class="hljs-number">7.0</span>;
+<span class="hljs-variable">$good</span> = <span class="hljs-title function_ invoke__">array_filter</span>(<span class="hljs-variable">$movies</span>, function (Movie <span class="hljs-variable">$m</span>) <span class="hljs-keyword">use</span> ($<span class="hljs-title">min</span>): <span class="hljs-title">bool</span> {
+    <span class="hljs-title">return</span> $<span class="hljs-title">m</span>-&gt;<span class="hljs-title">rating</span> &gt;= $<span class="hljs-title">min</span>;
+});
+</code></pre><p>Το <code>use ($min)</code> φέρνει μέσα την εξωτερική μεταβλητή (αντίγραφο).</p>
+<h3>2. Arrow function <code>fn</code> (7.4)</h3>
+<p>Μία έκφραση, χωρίς <code>return</code>, και βλέπει <strong>αυτόματα</strong> τις εξωτερικές μεταβλητές:</p>
+<pre><code class="hljs language-php"><span class="hljs-variable">$good</span> = <span class="hljs-title function_ invoke__">array_filter</span>(<span class="hljs-variable">$movies</span>, fn(Movie <span class="hljs-variable">$m</span>): <span class="hljs-keyword">bool</span> =&gt; <span class="hljs-variable">$m</span>-&gt;rating &gt;= <span class="hljs-variable">$min</span>);
+<span class="hljs-variable">$titles</span> = <span class="hljs-title function_ invoke__">array_map</span>(fn(Movie <span class="hljs-variable">$m</span>) =&gt; <span class="hljs-variable">$m</span>-&gt;title, <span class="hljs-variable">$movies</span>);
+</code></pre><h3>3. 🆕 8.1: First-class callable syntax <code>(...)</code></h3>
+<p>Μετατρέπει οποιαδήποτε function ή μέθοδο σε <code>Closure</code>:</p>
+<pre><code class="hljs language-php"><span class="hljs-variable">$upper</span> = <span class="hljs-title function_ invoke__">strtoupper</span>(...);
+<span class="hljs-variable">$upper</span>(<span class="hljs-string">&#x27;rocky&#x27;</span>);                         <span class="hljs-comment">// &#x27;ROCKY&#x27;</span>
+
+<span class="hljs-title function_ invoke__">array_map</span>(<span class="hljs-title function_ invoke__">strtoupper</span>(...), <span class="hljs-variable">$names</span>);
+<span class="hljs-title function_ invoke__">array_map</span>(<span class="hljs-variable">$this</span>-&gt;<span class="hljs-title function_ invoke__">format</span>(...), <span class="hljs-variable">$items</span>);   <span class="hljs-comment">// μέθοδος του object</span>
+<span class="hljs-title function_ invoke__">array_map</span>(<span class="hljs-title class_">Movie</span>::<span class="hljs-title function_ invoke__">fromArray</span>(...), <span class="hljs-variable">$rows</span>); <span class="hljs-comment">// static μέθοδος</span>
+</code></pre><p>Πριν γράφαμε <code>&#39;strtoupper&#39;</code> ή <code>[$this, &#39;format&#39;]</code> ως strings και πίνακες. Αυτά δεν τα ελέγχει κανείς, το <code>(...)</code> ελέγχεται.</p>
+<h3>4. Χρήσιμες array functions (ξεσκόνισμα)</h3>
+<pre><code class="hljs language-php"><span class="hljs-title function_ invoke__">array_map</span>(fn(<span class="hljs-variable">$x</span>) =&gt; <span class="hljs-variable">$x</span> * <span class="hljs-number">2</span>, <span class="hljs-variable">$nums</span>);          <span class="hljs-comment">// μετατροπή</span>
+<span class="hljs-title function_ invoke__">array_filter</span>(<span class="hljs-variable">$nums</span>, fn(<span class="hljs-variable">$x</span>) =&gt; <span class="hljs-variable">$x</span> &gt; <span class="hljs-number">0</span>);       <span class="hljs-comment">// ⚠️ κρατάει τα κλειδιά, βάλε array_values()</span>
+<span class="hljs-title function_ invoke__">array_reduce</span>(<span class="hljs-variable">$nums</span>, fn(<span class="hljs-variable">$acc</span>, <span class="hljs-variable">$x</span>) =&gt; <span class="hljs-variable">$acc</span> + <span class="hljs-variable">$x</span>, <span class="hljs-number">0</span>);
+<span class="hljs-title function_ invoke__">usort</span>(<span class="hljs-variable">$movies</span>, fn(<span class="hljs-variable">$a</span>, <span class="hljs-variable">$b</span>) =&gt; <span class="hljs-variable">$b</span>-&gt;rating &lt;=&gt; <span class="hljs-variable">$a</span>-&gt;rating);   <span class="hljs-comment">// &lt;=&gt; spaceship</span>
+<span class="hljs-title function_ invoke__">array_column</span>(<span class="hljs-variable">$rows</span>, <span class="hljs-string">&#x27;title&#x27;</span>, <span class="hljs-string">&#x27;id&#x27;</span>);          <span class="hljs-comment">// [id =&gt; title]</span>
+</code></pre><p>🆕 8.1: <code>array_is_list($arr)</code> ελέγχει αν τα κλειδιά είναι 0, 1, 2…
+🆕 8.1: spread και με string κλειδιά: <code>[...$defaults, ...$options]</code></p>
+<h3>5. 🆕 8.0: Attributes <code>#[...]</code></h3>
+<p>Μεταδεδομένα πάνω σε κλάσεις, μεθόδους και παραμέτρους. Αντικατέστησαν τα σχόλια <code>/** @Route(...) */</code>.</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">#[Route</span>(<span class="hljs-string">&#x27;/movies/{id}&#x27;</span>, <span class="hljs-attr">methods</span>: [<span class="hljs-string">&#x27;GET&#x27;</span>])<span class="hljs-meta">]</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">show</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">Response</span> </span>{}
+</code></pre><p>Μόνα τους δεν κάνουν τίποτα: τα διαβάζει ένα framework (Symfony, εβδ. 6) ή η ίδια η PHP (<code>#[\Override]</code>, <code>#[\Deprecated]</code>, εβδ. 2). Τα διαβάζεις κι εσύ με Reflection:</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">#[Attribute</span><span class="hljs-meta">]</span>
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Label</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$text</span></span>) </span>{}
+}
+
+<span class="hljs-variable">$attrs</span> = (<span class="hljs-keyword">new</span> <span class="hljs-title class_">ReflectionClass</span>(<span class="hljs-title class_">Movie</span>::<span class="hljs-variable language_">class</span>))-&gt;<span class="hljs-title function_ invoke__">getAttributes</span>(<span class="hljs-title class_">Label</span>::<span class="hljs-variable language_">class</span>);
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$attrs</span>[<span class="hljs-number">0</span>]-&gt;<span class="hljs-title function_ invoke__">newInstance</span>()-&gt;text;
+</code></pre><h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week01/day05/exercise.php</code> (βάλε τις κλάσεις <code>Movie</code> / <code>Genre</code> από τις προηγούμενες μέρες):</p>
+<ol>
+<li>Με <code>array_map</code> + <code>fn</code>: πίνακας με τους τίτλους.</li>
+<li>Με <code>array_filter</code> + <code>fn</code>: ταινίες με rating ≥ <code>$min</code>. Πέρασε το αποτέλεσμα από <code>array_values</code>.</li>
+<li>Με <code>usort</code> + <code>&lt;=&gt;</code>: ταξινόμηση κατά rating, φθίνουσα.</li>
+<li>Με <code>array_reduce</code>: μέσος όρος rating.</li>
+<li><code>$shout = strtoupper(...)</code> και <code>array_map($shout, $titles)</code>.</li>
+<li>Static μέθοδος <code>Movie::fromArray(array $row): self</code> και <code>array_map(Movie::fromArray(...), $rows)</code> για να φτιάξεις ταινίες από πίνακες.</li>
+<li>Δικό σου attribute <code>#[Label(&#39;Ταινία&#39;)]</code> πάνω στην κλάση <code>Movie</code>. Διάβασέ το με Reflection και τύπωσέ το.</li>
+<li><strong>Bonus:</strong> function <code>pipe(callable ...$fns): Closure</code> που τρέχει τις functions με τη σειρά: <code>pipe(trim(...), strtolower(...), ucfirst(...))(&#39;  rOCKY &#39;)</code> → <code>&#39;Rocky&#39;</code>. (Την 8.5 θα δεις ότι υπάρχει πια τελεστής γι&#39; αυτό.)</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 1 – Μέρα 5&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week01/day05/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week01/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/weekend/index.html">Επόμενη →</a></footer>
+</body>
+</html>

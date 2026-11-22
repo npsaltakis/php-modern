@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 4 – Σαββατοκύριακο: Tests, PHPStan max και CI στο Task tracker 🟢</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week04/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week05/day01/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 4 – Σαββατοκύριακο: Tests, PHPStan max και CI στο Task tracker 🟢</h1>
+<p>Το task-tracker γίνεται project «επαγγελματικού επιπέδου»: με tests, αυστηρή ανάλυση, και έλεγχο σε κάθε push.</p>
+<p><strong>Χρόνος:</strong> 1 ώρα.</p>
+<h2>1. Ποιότητα (30&#39;)</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Τουλάχιστον <strong>15 tests</strong>, όλα πράσινα</li>
+<li><input disabled="" type="checkbox"> Tests και για τα commands, με <code>CommandTester</code> του Symfony Console:<pre><code class="hljs language-php"><span class="hljs-variable">$tester</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">CommandTester</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">AddTaskCommand</span>(<span class="hljs-variable">$service</span>));
+<span class="hljs-variable">$tester</span>-&gt;<span class="hljs-title function_ invoke__">execute</span>([<span class="hljs-string">&#x27;title&#x27;</span> =&gt; <span class="hljs-string">&#x27;Test&#x27;</span>, <span class="hljs-string">&#x27;--priority&#x27;</span> =&gt; <span class="hljs-string">&#x27;high&#x27;</span>]);
+<span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertStringContainsString</span>(<span class="hljs-string">&#x27;Προστέθηκε&#x27;</span>, <span class="hljs-variable">$tester</span>-&gt;<span class="hljs-title function_ invoke__">getDisplay</span>());
+</code></pre></li>
+<li><input disabled="" type="checkbox"> PHPStan <code>level: max</code>, 0 λάθη (χωρίς baseline!)</li>
+<li><input disabled="" type="checkbox"> Rector <code>--dry-run</code> χωρίς προτάσεις</li>
+<li><input disabled="" type="checkbox"> PHP CS Fixer χωρίς αλλαγές</li>
+<li><input disabled="" type="checkbox"> <code>composer check</code> πράσινο</li>
+</ul>
+<h2>2. CI με GitHub Actions (20&#39;)</h2>
+<p><code>.github/workflows/task-tracker.yml</code> στη <strong>ρίζα</strong> του repo:</p>
+<pre><code class="hljs language-yaml"><span class="hljs-attr">name:</span> <span class="hljs-string">task-tracker</span>
+<span class="hljs-attr">on:</span>
+  <span class="hljs-attr">push:</span>
+    <span class="hljs-attr">paths:</span> [<span class="hljs-string">&#x27;projects/task-tracker/**&#x27;</span>]
+<span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">check:</span>
+    <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-latest</span>
+    <span class="hljs-attr">defaults:</span>
+      <span class="hljs-attr">run:</span>
+        <span class="hljs-attr">working-directory:</span> <span class="hljs-string">projects/task-tracker</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/checkout@v4</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">shivammathur/setup-php@v2</span>
+        <span class="hljs-attr">with:</span>
+          <span class="hljs-attr">php-version:</span> <span class="hljs-string">&#x27;8.5&#x27;</span>
+          <span class="hljs-attr">coverage:</span> <span class="hljs-string">none</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">composer</span> <span class="hljs-string">install</span> <span class="hljs-string">--no-progress</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">composer</span> <span class="hljs-string">check</span>
+</code></pre><ul>
+<li><input disabled="" type="checkbox"> Push και δες το ✅ στο tab «Actions» του GitHub</li>
+<li><input disabled="" type="checkbox"> Χάλασε σκόπιμα ένα test, κάνε push, και δες το ❌. Μετά διόρθωσέ το.</li>
+</ul>
+<h2>3. README του project (10&#39;)</h2>
+<p><code>projects/task-tracker/README.md</code>: τι κάνει, πώς τρέχει, πώς τρέχουν τα tests, και ποιες αρχές εφάρμοσες (DI, interfaces, value objects).</p>
+<h2>Για σκέψη</h2>
+<p>Κάνε ένα μεγάλο refactor, π.χ. άλλαξε το JSON storage σε SQLite. Πόσο σίγουρος νιώθεις, χάρη στα tests;</p>
+<h2>Κλείσιμο</h2>
+<p>Τσέκαρε το Σ/Κ και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 4 – Σ/Κ: CI&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week04/weekend/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week04/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week05/day01/index.html">Επόμενη →</a></footer>
+</body>
+</html>

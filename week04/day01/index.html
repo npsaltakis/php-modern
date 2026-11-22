@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 4 – Μέρα 1: Clean code: ονόματα, μικρές functions, early return, DTOs 🧹</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week03/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day02/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 4 – Μέρα 1: Clean code: ονόματα, μικρές functions, early return, DTOs 🧹</h1>
+<p>Κώδικας γράφεται μία φορά και διαβάζεται εκατό. Σήμερα: πώς τον κάνεις να διαβάζεται.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Ονόματα που εξηγούν</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌</span>
+<span class="hljs-variable">$d</span> = <span class="hljs-number">86400</span>;
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">proc</span>(<span class="hljs-params"><span class="hljs-variable">$a</span>, <span class="hljs-variable">$f</span></span>) </span>{}
+<span class="hljs-variable">$data</span> = <span class="hljs-title function_ invoke__">getData</span>();
+
+<span class="hljs-comment">// ✅</span>
+<span class="hljs-variable">$secondsPerDay</span> = <span class="hljs-number">86400</span>;
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">sendInvoice</span>(<span class="hljs-params">Invoice <span class="hljs-variable">$invoice</span>, <span class="hljs-keyword">bool</span> <span class="hljs-variable">$includePdf</span></span>) </span>{}
+<span class="hljs-variable">$unpaidInvoices</span> = <span class="hljs-variable">$repository</span>-&gt;<span class="hljs-title function_ invoke__">findUnpaid</span>();
+</code></pre><ul>
+<li>Οι <strong>μέθοδοι</strong> είναι ρήματα (<code>calculateTotal</code>), οι <strong>κλάσεις</strong> ουσιαστικά (<code>InvoiceSender</code>)</li>
+<li>Τα booleans είναι ερωτήσεις: <code>isActive</code>, <code>hasDiscount</code>, <code>canEdit</code></li>
+<li>Όχι συντομογραφίες (<code>$usr</code>, <code>$tmp2</code>), όχι «Manager», «Helper», «Util» (δεν λένε τίποτα)</li>
+</ul>
+<h3>2. Early return: όχι «βέλος»</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Το βέλος</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">discount</span>(<span class="hljs-params">?User <span class="hljs-variable">$user</span>, Cart <span class="hljs-variable">$cart</span></span>): <span class="hljs-title">float</span>
+</span>{
+    <span class="hljs-keyword">if</span> (<span class="hljs-variable">$user</span> !== <span class="hljs-literal">null</span>) {
+        <span class="hljs-keyword">if</span> (<span class="hljs-variable">$user</span>-&gt;<span class="hljs-title function_ invoke__">isActive</span>()) {
+            <span class="hljs-keyword">if</span> (<span class="hljs-variable">$cart</span>-&gt;<span class="hljs-title function_ invoke__">total</span>() &gt; <span class="hljs-number">100</span>) {
+                <span class="hljs-keyword">return</span> <span class="hljs-number">0.1</span>;
+            }
+        }
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+
+<span class="hljs-comment">// ✅ Guard clauses: βγες νωρίς</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">discount</span>(<span class="hljs-params">?User <span class="hljs-variable">$user</span>, Cart <span class="hljs-variable">$cart</span></span>): <span class="hljs-title">float</span>
+</span>{
+    <span class="hljs-keyword">if</span> (<span class="hljs-variable">$user</span> === <span class="hljs-literal">null</span> || !<span class="hljs-variable">$user</span>-&gt;<span class="hljs-title function_ invoke__">isActive</span>()) {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    }
+
+    <span class="hljs-keyword">return</span> <span class="hljs-variable">$cart</span>-&gt;<span class="hljs-title function_ invoke__">total</span>() &gt; <span class="hljs-number">100</span> ? <span class="hljs-number">0.1</span> : <span class="hljs-number">0</span>;
+}
+</code></pre><p>Ο κανόνας: σπάνια χρειάζεσαι <code>else</code> μετά από <code>return</code>.</p>
+<h3>3. Μικρές functions, ένα επίπεδο αφαίρεσης</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">register</span>(<span class="hljs-params"><span class="hljs-keyword">array</span> <span class="hljs-variable">$input</span></span>): <span class="hljs-title">User</span>
+</span>{
+    <span class="hljs-variable">$data</span> = <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">validate</span>(<span class="hljs-variable">$input</span>);
+    <span class="hljs-variable">$user</span> = <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">createUser</span>(<span class="hljs-variable">$data</span>);
+    <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">sendWelcomeEmail</span>(<span class="hljs-variable">$user</span>);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-variable">$user</span>;
+}
+</code></pre><p>Διαβάζεται σαν περίληψη. Οι λεπτομέρειες είναι στις μικρές μεθόδους.</p>
+<h3>4. Όχι boolean flags στις παραμέτρους</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Τι είναι το true;</span>
+<span class="hljs-variable">$report</span>-&gt;<span class="hljs-title function_ invoke__">generate</span>(<span class="hljs-literal">true</span>);
+
+<span class="hljs-comment">// ✅ Δύο μέθοδοι, ή enum</span>
+<span class="hljs-variable">$report</span>-&gt;<span class="hljs-title function_ invoke__">generatePdf</span>();
+<span class="hljs-variable">$report</span>-&gt;<span class="hljs-title function_ invoke__">generate</span>(<span class="hljs-title class_">Format</span>::<span class="hljs-variable constant_">Pdf</span>);
+</code></pre><h3>5. ✅ DTOs αντί για «τσάντες» arrays</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Ποια κλειδιά έχει; Τι τύπους; Κανείς δεν ξέρει.</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">createOrder</span>(<span class="hljs-params"><span class="hljs-keyword">array</span> <span class="hljs-variable">$data</span></span>) </span>{ <span class="hljs-variable">$data</span>[<span class="hljs-string">&#x27;customr_email&#x27;</span>]; <span class="hljs-comment">/* typo, null */</span> }
+
+<span class="hljs-comment">// ✅</span>
+<span class="hljs-keyword">final</span> <span class="hljs-keyword">readonly</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">CreateOrder</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$customerEmail</span>,
+        <span class="hljs-comment">/** @var list&lt;OrderLine&gt; */</span>
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">array</span> <span class="hljs-variable">$lines</span>,
+        <span class="hljs-keyword">public</span> ?<span class="hljs-keyword">string</span> <span class="hljs-variable">$couponCode</span> = <span class="hljs-literal">null</span>,
+    </span>) </span>{}
+}
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">createOrder</span>(<span class="hljs-params">CreateOrder <span class="hljs-variable">$command</span></span>) </span>{}
+</code></pre><p>Arrays χρησιμοποιούμε για <strong>λίστες ιδίων πραγμάτων</strong>, όχι για δομές με κλειδιά.</p>
+<h3>6. Magic numbers και strings → σταθερές ή enums</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">if</span> (<span class="hljs-variable">$user</span>-&gt;role === <span class="hljs-string">&#x27;adm&#x27;</span> &amp;&amp; <span class="hljs-variable">$attempts</span> &gt; <span class="hljs-number">3</span>) {}             <span class="hljs-comment">// ❌</span>
+<span class="hljs-keyword">if</span> (<span class="hljs-variable">$user</span>-&gt;role === <span class="hljs-title class_">Role</span>::<span class="hljs-variable constant_">Admin</span> &amp;&amp; <span class="hljs-variable">$attempts</span> &gt; <span class="hljs-built_in">self</span>::<span class="hljs-variable constant_">MAX_ATTEMPTS</span>) {}   <span class="hljs-comment">// ✅</span>
+</code></pre><h3>7. Σχόλια: το <strong>γιατί</strong>, όχι το <strong>τι</strong></h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ αυξάνει το i κατά 1</span>
+<span class="hljs-variable">$i</span>++;
+
+<span class="hljs-comment">// ✅ Το API της τράπεζας μετράει τους μήνες από το 0</span>
+<span class="hljs-variable">$month</span> = <span class="hljs-variable">$date</span>-&gt;month - <span class="hljs-number">1</span>;
+</code></pre><h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week04/day01/exercise.php</code> υπάρχει ο παρακάτω «κακός» κώδικας. Αντέγραψέ τον και κάνε refactor:</p>
+<pre><code class="hljs language-php"><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">calc</span>(<span class="hljs-params"><span class="hljs-variable">$u</span>, <span class="hljs-variable">$items</span>, <span class="hljs-variable">$f</span></span>) </span>{
+    <span class="hljs-variable">$t</span> = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">if</span> (<span class="hljs-variable">$u</span> != <span class="hljs-literal">null</span>) {
+        <span class="hljs-keyword">if</span> (<span class="hljs-variable">$u</span>[<span class="hljs-string">&#x27;type&#x27;</span>] == <span class="hljs-number">2</span>) {
+            <span class="hljs-keyword">foreach</span> (<span class="hljs-variable">$items</span> <span class="hljs-keyword">as</span> <span class="hljs-variable">$i</span>) {
+                <span class="hljs-keyword">if</span> (<span class="hljs-variable">$i</span>[<span class="hljs-string">&#x27;q&#x27;</span>] &gt; <span class="hljs-number">0</span>) {
+                    <span class="hljs-variable">$t</span> = <span class="hljs-variable">$t</span> + <span class="hljs-variable">$i</span>[<span class="hljs-string">&#x27;p&#x27;</span>] * <span class="hljs-variable">$i</span>[<span class="hljs-string">&#x27;q&#x27;</span>];
+                }
+            }
+            <span class="hljs-keyword">if</span> (<span class="hljs-variable">$t</span> &gt; <span class="hljs-number">50</span>) {
+                <span class="hljs-variable">$t</span> = <span class="hljs-variable">$t</span> * <span class="hljs-number">0.9</span>;
+            }
+            <span class="hljs-keyword">if</span> (<span class="hljs-variable">$f</span>) {
+                <span class="hljs-variable">$t</span> = <span class="hljs-variable">$t</span> + <span class="hljs-number">3.5</span>;
+            }
+        } <span class="hljs-keyword">else</span> {
+            <span class="hljs-keyword">foreach</span> (<span class="hljs-variable">$items</span> <span class="hljs-keyword">as</span> <span class="hljs-variable">$i</span>) {
+                <span class="hljs-variable">$t</span> = <span class="hljs-variable">$t</span> + <span class="hljs-variable">$i</span>[<span class="hljs-string">&#x27;p&#x27;</span>] * <span class="hljs-variable">$i</span>[<span class="hljs-string">&#x27;q&#x27;</span>];
+            }
+            <span class="hljs-keyword">if</span> (<span class="hljs-variable">$f</span>) { <span class="hljs-variable">$t</span> = <span class="hljs-variable">$t</span> + <span class="hljs-number">3.5</span>; }
+        }
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-variable">$t</span>;
+}
+<span class="hljs-keyword">echo</span> <span class="hljs-title function_ invoke__">calc</span>([<span class="hljs-string">&#x27;type&#x27;</span> =&gt; <span class="hljs-number">2</span>], [[<span class="hljs-string">&#x27;p&#x27;</span> =&gt; <span class="hljs-number">20</span>, <span class="hljs-string">&#x27;q&#x27;</span> =&gt; <span class="hljs-number">2</span>], [<span class="hljs-string">&#x27;p&#x27;</span> =&gt; <span class="hljs-number">15</span>, <span class="hljs-string">&#x27;q&#x27;</span> =&gt; <span class="hljs-number">1</span>]], <span class="hljs-literal">true</span>);
+</code></pre><ol>
+<li>Τι κάνει; Γράψε το σε <strong>μία</strong> πρόταση.</li>
+<li>Ονόματα: <code>$u</code>, <code>$t</code>, <code>$f</code>, <code>$i</code>, <code>&#39;q&#39;</code>, <code>&#39;p&#39;</code>, και ο τύπος <code>2</code>.</li>
+<li><code>enum CustomerType</code> αντί για <code>2</code>.</li>
+<li>DTOs: <code>Customer</code>, <code>CartLine</code> (readonly).</li>
+<li>Guard clause για <code>$u == null</code>.</li>
+<li>Βγάλε τον διπλό κώδικα σε μεθόδους: <code>subtotal()</code>, <code>applyMemberDiscount()</code>, <code>shipping()</code>.</li>
+<li>Το <code>$f</code> (boolean flag) γίνεται <code>enum Delivery { Pickup, Courier }</code>.</li>
+<li>Σταθερές για το <code>50</code>, το <code>0.9</code> και το <code>3.5</code>.</li>
+<li><strong>Έλεγχος:</strong> το αποτέλεσμα πρέπει να είναι ίδιο με πριν (53: 55 × 0,9 + 3,5). Γράψε <code>assert()</code> που το επιβεβαιώνει.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 4 – Μέρα 1&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week04/day01/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week03/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day02/index.html">Επόμενη →</a></footer>
+</body>
+</html>

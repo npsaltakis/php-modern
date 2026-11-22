@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 4 – Μέρα 3: SOLID (2): I, D · DRY, KISS, YAGNI ⚖️</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week04/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day04/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 4 – Μέρα 3: SOLID (2): I, D · DRY, KISS, YAGNI ⚖️</h1>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>I: Interface Segregation (Μικρά interfaces)</h3>
+<blockquote>
+<p>Κανείς δεν πρέπει να εξαρτάται από μεθόδους που δεν χρησιμοποιεί.</p>
+</blockquote>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ «Χοντρό» interface</span>
+<span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">Storage</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">read</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$key</span></span>): <span class="hljs-title">string</span></span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">write</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$key</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$value</span></span>): <span class="hljs-title">void</span></span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">delete</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$key</span></span>): <span class="hljs-title">void</span></span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">listAll</span>(<span class="hljs-params"></span>): <span class="hljs-title">array</span></span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">backup</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span></span>;
+}
+<span class="hljs-comment">// Μια κλάση που μόνο διαβάζει πρέπει να υλοποιήσει και τα 5 (με throw…).</span>
+
+<span class="hljs-comment">// ✅ Μικρά, συνδυάσιμα</span>
+<span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">Reader</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">read</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$key</span></span>): <span class="hljs-title">string</span></span>; }
+<span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">Writer</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">write</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$key</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$value</span></span>): <span class="hljs-title">void</span></span>; }
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ReportGenerator</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> Reader <span class="hljs-variable">$reader</span></span>) </span>{}   <span class="hljs-comment">// ζητάει μόνο ό,τι χρειάζεται</span>
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">FileStorage</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">Reader</span>, <span class="hljs-title">Writer</span> </span>{}
+</code></pre><p>💡 Τα καλύτερα interfaces της PHP έχουν <strong>1–3 μεθόδους</strong>: <code>Countable</code>, <code>Stringable</code>, <code>ClockInterface</code>, <code>LoggerInterface</code>.</p>
+<h3>D: Dependency Inversion</h3>
+<blockquote>
+<p>Ο κώδικας υψηλού επιπέδου (λογική) εξαρτάται από <strong>αφαιρέσεις</strong>, όχι από λεπτομέρειες (MySQL, SMTP, Stripe).</p>
+</blockquote>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Η λογική δεμένη με τη λεπτομέρεια</span>
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">OrderService</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> StripeClient <span class="hljs-variable">$stripe</span>, <span class="hljs-keyword">private</span> PDO <span class="hljs-variable">$db</span></span>) </span>{}
+}
+
+<span class="hljs-comment">// ✅ Η λογική ορίζει τι χρειάζεται</span>
+<span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">PaymentGateway</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">charge</span>(<span class="hljs-params">Money <span class="hljs-variable">$amount</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$token</span></span>): <span class="hljs-title">PaymentId</span></span>; }
+<span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">OrderRepository</span> </span>{ <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">save</span>(<span class="hljs-params">Order <span class="hljs-variable">$order</span></span>): <span class="hljs-title">void</span></span>; }
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">OrderService</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> PaymentGateway <span class="hljs-variable">$payments</span>, <span class="hljs-keyword">private</span> OrderRepository <span class="hljs-variable">$orders</span></span>) </span>{}
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">StripeGateway</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">PaymentGateway</span> </span>{}   <span class="hljs-comment">// η λεπτομέρεια, σε άλλο φάκελο</span>
+</code></pre><p>Αυτό κάναμε ήδη με το <code>TaskStorage</code> και το <code>ClockInterface</code>. Μαζί με το DI (εβδ. 3) είναι <strong>το πιο χρήσιμο</strong> από τα πέντε.</p>
+<h3>DRY: Don&#39;t Repeat Yourself</h3>
+<p>Κάθε <strong>γνώση</strong> (κανόνας, τύπος, όριο) σε <strong>ένα</strong> σημείο.
+⚠️ DRY αφορά τη γνώση, όχι κώδικα που απλώς <strong>μοιάζει</strong>. Δύο κομμάτια που σήμερα είναι ίδια αλλά αλλάζουν για διαφορετικούς λόγους <strong>δεν</strong> τα ενώνεις. Η λάθος αφαίρεση κοστίζει περισσότερο από λίγη επανάληψη.</p>
+<h3>KISS: Keep It Simple</h3>
+<p>Η απλούστερη λύση που δουλεύει. Ένα <code>if</code> είναι καλύτερο από ένα Strategy pattern με 4 κλάσεις, αν υπάρχουν μόνο 2 περιπτώσεις που δεν θα αλλάξουν.</p>
+<h3>YAGNI: You Aren&#39;t Gonna Need It</h3>
+<p>Μη φτιάχνεις κάτι «για το μέλλον»: πολλαπλές βάσεις, plugins, ρυθμίσεις που κανείς δεν ζήτησε. Όταν το χρειαστείς, θα ξέρεις <strong>πώς</strong> το χρειάζεσαι.</p>
+<h3>Η ισορροπία</h3>
+<p>Το SOLID είναι εργαλείο, όχι θρησκεία. Ρώτα: «αυτή η αφαίρεση κάνει τον κώδικα <strong>ευκολότερο</strong> στην αλλαγή ή απλώς μεγαλύτερο;»</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week04/day03/exercise.php</code>:</p>
+<ol>
+<li><strong>I:</strong> χοντρό interface <code>Worker</code> με <code>work()</code>, <code>eat()</code>, <code>sleep()</code>, <code>attendMeeting()</code>. Υλοποίησέ το για <code>Human</code> και <code>Robot</code>. Τι «ψέματα» λέει το <code>Robot</code>;</li>
+<li>Σπάσε το σε <code>Workable</code>, <code>Feedable</code>, <code>Restable</code> και ξαναγράψε τις κλάσεις.</li>
+<li><strong>D:</strong> <code>WeatherReport</code> που κάνει <code>file_get_contents(&#39;https://api...&#39;)</code> μέσα του. Βγάλε interface <code>WeatherProvider</code> με <code>temperature(string $city): float</code> και δύο υλοποιήσεις: <code>FakeWeatherProvider</code> (σταθερές τιμές) και <code>OpenMeteoProvider</code> (πραγματικό API, προαιρετικά).</li>
+<li>Το <code>WeatherReport</code> να δουλεύει <strong>χωρίς internet</strong> με το fake.</li>
+<li><strong>DRY:</strong> βρες στον κώδικα της εβδ. 3 (task-tracker) έναν κανόνα που υπάρχει σε 2 σημεία (π.χ. το όριο των 100 χαρακτήρων) και βάλ&#39; τον σε ένα.</li>
+<li><strong>YAGNI:</strong> γράψε 3 πράγματα που ήθελες να βάλεις στο task-tracker «για το μέλλον» και δεν χρειάζονται.</li>
+<li>Αξιολόγησε τον εαυτό σου: πού στον κώδικα της δουλειάς σου έχεις <strong>υπερβολική</strong> αφαίρεση;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 4 – Μέρα 3&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week04/day03/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week04/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day04/index.html">Επόμενη →</a></footer>
+</body>
+</html>

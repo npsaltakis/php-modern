@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 5 – Μέρα 3: HTTP: front controller, router, PSR-7 / PSR-15 🌐</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week05/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><span></span></header>
+<main><h1>Εβδ. 5 – Μέρα 3: HTTP: front controller, router, PSR-7 / PSR-15 🌐</h1>
+<p>Πώς δουλεύει <strong>μέσα</strong> κάθε framework: ένα <code>index.php</code> που δέχεται όλα τα αιτήματα.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Παλιά: ένα αρχείο ανά σελίδα</h3>
+<p><code>movies.php</code>, <code>movie.php?id=5</code>, <code>login.php</code>… Κάθε αρχείο ξανακάνει σύνδεση, session και έλεγχο. Τα URLs είναι άσχημα, και ό,τι αρχείο βρίσκεται στο docroot εκτελείται.</p>
+<h3>2. ✅ Front controller</h3>
+<p><strong>Όλα</strong> τα αιτήματα πάνε στο <code>public/index.php</code>:</p>
+<pre><code class="hljs">projects/movies-web/
+├── public/          ← ΜΟΝΟ αυτό είναι δημόσιο (docroot)
+│   └── index.php
+├── src/
+├── templates/
+└── vendor/
+</code></pre><pre><code class="hljs language-php"><span class="hljs-comment">// public/index.php</span>
+<span class="hljs-keyword">declare</span>(strict_types=<span class="hljs-number">1</span>);
+
+<span class="hljs-keyword">require</span> <span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/../vendor/autoload.php&#x27;</span>;
+
+<span class="hljs-variable">$container</span> = <span class="hljs-keyword">require</span> <span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/../config/container.php&#x27;</span>;
+<span class="hljs-variable">$router</span> = <span class="hljs-keyword">require</span> <span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/../config/routes.php&#x27;</span>;
+
+<span class="hljs-variable">$response</span> = <span class="hljs-variable">$router</span>-&gt;<span class="hljs-title function_ invoke__">dispatch</span>(<span class="hljs-variable">$_SERVER</span>[<span class="hljs-string">&#x27;REQUEST_METHOD&#x27;</span>], <span class="hljs-title function_ invoke__">parse_url</span>(<span class="hljs-variable">$_SERVER</span>[<span class="hljs-string">&#x27;REQUEST_URI&#x27;</span>], PHP_URL_PATH));
+<span class="hljs-variable">$response</span>-&gt;<span class="hljs-title function_ invoke__">send</span>();
+</code></pre><h3>3. Router</h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$router</span>-&gt;<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&#x27;/&#x27;</span>, [<span class="hljs-title class_">HomeController</span>::<span class="hljs-variable language_">class</span>, <span class="hljs-string">&#x27;index&#x27;</span>]);
+<span class="hljs-variable">$router</span>-&gt;<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&#x27;/movies/{id}&#x27;</span>, [<span class="hljs-title class_">MovieController</span>::<span class="hljs-variable language_">class</span>, <span class="hljs-string">&#x27;show&#x27;</span>]);
+<span class="hljs-variable">$router</span>-&gt;<span class="hljs-title function_ invoke__">post</span>(<span class="hljs-string">&#x27;/movies&#x27;</span>, [<span class="hljs-title class_">MovieController</span>::<span class="hljs-variable language_">class</span>, <span class="hljs-string">&#x27;store&#x27;</span>]);
+</code></pre><p>Ταιριάζει μέθοδο + path με regex, βγάζει τις παραμέτρους (<code>{id}</code>) και καλεί τον controller. Αν δεν βρει, <code>404</code>. Αν το path υπάρχει με άλλη μέθοδο, <code>405</code>.</p>
+<h3>4. Request / Response ως objects</h3>
+<p>Αντί για <code>$_GET</code>, <code>echo</code> και <code>header()</code> σκόρπια:</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">final</span> <span class="hljs-keyword">readonly</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Response</span>
+</span>{
+    <span class="hljs-comment">/** <span class="hljs-doctag">@param</span> array&lt;string, string&gt; $headers */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;&#x27;</span>,
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">int</span> <span class="hljs-variable">$status</span> = <span class="hljs-number">200</span>,
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">array</span> <span class="hljs-variable">$headers</span> = [<span class="hljs-string">&#x27;Content-Type&#x27;</span> =&gt; <span class="hljs-string">&#x27;text/html; charset=utf-8&#x27;</span>],
+    </span>) </span>{}
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">send</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-title function_ invoke__">http_response_code</span>(<span class="hljs-variable">$this</span>-&gt;status);
+        <span class="hljs-keyword">foreach</span> (<span class="hljs-variable language_">$this</span>-&gt;headers <span class="hljs-keyword">as</span> <span class="hljs-variable">$name</span> =&gt; <span class="hljs-variable">$value</span>) {
+            <span class="hljs-title function_ invoke__">header</span>(<span class="hljs-string">&quot;<span class="hljs-subst">$name</span>: <span class="hljs-subst">$value</span>&quot;</span>);
+        }
+        <span class="hljs-keyword">echo</span> <span class="hljs-variable language_">$this</span>-&gt;body;
+    }
+}
+</code></pre><p>Ο controller <strong>επιστρέφει</strong> Response και δεν κάνει <code>echo</code>. Έτσι γίνεται test.</p>
+<h3>5. Τα πρότυπα: PSR-7, PSR-15, PSR-17</h3>
+<ul>
+<li><strong>PSR-7</strong>: interfaces για <code>RequestInterface</code> / <code>ResponseInterface</code> (immutable, με μεθόδους <code>with...()</code>)</li>
+<li><strong>PSR-17</strong>: factories για να τα φτιάχνεις</li>
+<li><strong>PSR-15</strong>: <strong>middleware</strong>, δηλαδή «στρώματα» γύρω από την εφαρμογή:</li>
+</ul>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">MiddlewareInterface</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">process</span>(<span class="hljs-params">ServerRequestInterface <span class="hljs-variable">$request</span>, RequestHandlerInterface <span class="hljs-variable">$handler</span></span>): <span class="hljs-title">ResponseInterface</span></span>;
+}
+</code></pre><p>Κάθε middleware κάνει κάτι <strong>πριν</strong> ή <strong>μετά</strong> (auth, CSRF, logging, CORS) και καλεί τον επόμενο. Έτοιμες υλοποιήσεις: <code>nyholm/psr7</code>, <code>guzzlehttp/psr7</code>. Τα Slim και Mezzio είναι χτισμένα πάνω τους. Το Symfony έχει το δικό του <code>HttpFoundation</code>, με την ίδια φιλοσοφία.</p>
+<h3>6. Templates: ξεχωριστά από τη λογική</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// templates/movie.php: μόνο εμφάνιση</span>
+&lt;h1&gt;<span class="hljs-meta">&lt;?=</span> <span class="hljs-title function_ invoke__">e</span>(<span class="hljs-variable">$movie</span>-&gt;title) <span class="hljs-meta">?&gt;</span>&lt;/h1&gt;
+&lt;p&gt;<span class="hljs-meta">&lt;?=</span> <span class="hljs-variable">$movie</span>-&gt;year <span class="hljs-meta">?&gt;</span>&lt;/p&gt;
+</code></pre><pre><code class="hljs language-php"><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">render</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$template</span>, <span class="hljs-keyword">array</span> <span class="hljs-variable">$data</span> = []</span>): <span class="hljs-title">string</span>
+</span>{
+    <span class="hljs-title function_ invoke__">extract</span>(<span class="hljs-variable">$data</span>);
+    <span class="hljs-title function_ invoke__">ob_start</span>();
+    <span class="hljs-keyword">require</span> <span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&quot;/../templates/<span class="hljs-subst">$template</span>.php&quot;</span>;
+    <span class="hljs-keyword">return</span> (<span class="hljs-keyword">string</span>) <span class="hljs-title function_ invoke__">ob_get_clean</span>();
+}
+</code></pre><h3>ddev: έτοιμο URL για το project</h3>
+<p>Το ddev είναι ήδη ρυθμισμένο (<code>.ddev/nginx_full/movies.conf</code>): το <strong><a href="https://movies.php-modern.ddev.site">https://movies.php-modern.ddev.site</a></strong> δείχνει στο <code>projects/movies-web/public/</code>, και κάθε URL που δεν είναι αρχείο πάει στο <code>index.php</code>. Μόλις φτιάξεις το <code>public/index.php</code>, απλώς άνοιξε το URL.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/movies-web/</code>:</p>
+<ol>
+<li>Δομή φακέλων <code>public/</code>, <code>src/</code>, <code>templates/</code>, <code>config/</code>.</li>
+<li><code>src/Http/Response.php</code> (όπως στη θεωρία), με static helpers <code>Response::html()</code>, <code>::json()</code>, <code>::redirect()</code>, <code>::notFound()</code>.</li>
+<li><code>src/Http/Router.php</code> με <code>get()</code>, <code>post()</code> και <code>dispatch()</code>, με υποστήριξη <code>{id}</code> (regex <code>(?P&lt;id&gt;[^/]+)</code>).</li>
+<li><code>src/Controller/MovieController.php</code> με <code>index()</code> (λίστα) και <code>show(int $id)</code>. Δέχεται <code>MovieRepository</code> στον constructor.</li>
+<li><code>templates/layout.php</code>, <code>movies/index.php</code>, <code>movies/show.php</code> με <code>e()</code> παντού.</li>
+<li><code>public/index.php</code> ως front controller.</li>
+<li>Άνοιξε στο <a href="https://movies.php-modern.ddev.site">https://movies.php-modern.ddev.site</a> τα <code>/</code>, <code>/movies/1</code>, <code>/movies/999</code> (404) και <code>/xyz</code> (404).</li>
+<li><strong>Bonus:</strong> απλό middleware σύστημα: πίνακας από <code>Closure(Request, callable $next): Response</code>. Γράψε ένα <code>TimingMiddleware</code> που βάζει header <code>X-Time</code> με τον χρόνο εκτέλεσης.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 5 – Μέρα 3&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week05/day03/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week05/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><span></span></footer>
+</body>
+</html>

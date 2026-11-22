@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 4 – Μέρα 5: PHPStan και Rector 🔍</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week04/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/weekend/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 4 – Μέρα 5: PHPStan και Rector 🔍</h1>
+<p>Δύο εργαλεία που διαβάζουν τον κώδικά σου <strong>χωρίς να τον τρέξουν</strong>: το ένα βρίσκει bugs, το άλλο τον εκσυγχρονίζει αυτόματα.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. PHPStan: στατική ανάλυση</h3>
+<p>Βρίσκει λάθη που αλλιώς θα έβλεπες στην παραγωγή: μέθοδοι που δεν υπάρχουν, <code>null</code> που δεν ελέγχθηκε, λάθος τύποι, κώδικας που δεν εκτελείται ποτέ.</p>
+<pre><code class="hljs language-bash">composer require --dev phpstan/phpstan
+</code></pre><p><code>phpstan.neon</code>:</p>
+<pre><code class="hljs language-yaml"><span class="hljs-attr">parameters:</span>
+    <span class="hljs-attr">level:</span> <span class="hljs-number">6</span>
+    <span class="hljs-attr">paths:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-string">src</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-string">tests</span>
+</code></pre><pre><code class="hljs language-bash">vendor/bin/phpstan analyse
+</code></pre><h3>2. Τα levels (0 → 10)</h3>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Ελέγχει (περίπου)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0–2</td>
+<td>Άγνωστες κλάσεις / μέθοδοι, λάθος πλήθος ορισμάτων</td>
+</tr>
+<tr>
+<td>3–5</td>
+<td>Τύποι επιστροφής, τύποι ορισμάτων, dead code</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Λείπουν τύποι (<code>array</code> χωρίς περιγραφή του περιεχομένου)</td>
+</tr>
+<tr>
+<td>7–8</td>
+<td>Union types, <strong>nullable</strong> (<code>$user-&gt;name</code> όταν το <code>$user</code> μπορεί να είναι null)</td>
+</tr>
+<tr>
+<td>9–10</td>
+<td><code>mixed</code> αυστηρά</td>
+</tr>
+</tbody></table>
+<p>✅ Σε νέο project: ξεκίνα από το <strong>max</strong>. Σε παλιό: ξεκίνα χαμηλά, ανέβαινε σταδιακά, και χρησιμοποίησε <strong>baseline</strong> για τα υπάρχοντα λάθη:</p>
+<pre><code class="hljs language-bash">vendor/bin/phpstan analyse --generate-baseline   <span class="hljs-comment"># «παγώνει» τα παλιά λάθη, πιάνει μόνο τα νέα</span>
+</code></pre><h3>3. Generics σε PHPDoc</h3>
+<p>Η PHP δεν έχει generics, αλλά το PHPStan καταλαβαίνει τα docblocks:</p>
+<pre><code class="hljs language-php"><span class="hljs-comment">/** <span class="hljs-doctag">@return</span> list&lt;Task&gt; */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">pending</span>(<span class="hljs-params"></span>): <span class="hljs-title">array</span> </span>{}
+
+<span class="hljs-comment">/** <span class="hljs-doctag">@param</span> array&lt;string, int&gt; $scores */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">average</span>(<span class="hljs-params"><span class="hljs-keyword">array</span> <span class="hljs-variable">$scores</span></span>): <span class="hljs-title">float</span> </span>{}
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@template</span> T of object
+ * <span class="hljs-doctag">@param</span> class-string&lt;T&gt; $class
+ * <span class="hljs-doctag">@return</span> T
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">get</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$class</span></span>): <span class="hljs-title">object</span> </span>{}
+</code></pre><p><code>list&lt;T&gt;</code> σημαίνει κλειδιά 0, 1, 2…, και <code>array&lt;K, V&gt;</code> οποιαδήποτε κλειδιά. Υπάρχουν και <code>non-empty-string</code>, <code>positive-int</code>, <code>array{id: int, title: string}</code> (shape).</p>
+<h3>4. Rector: αυτόματο refactoring</h3>
+<p>Μετατρέπει κώδικα με <strong>κανόνες</strong>: από PHP 7 σε 8.5, σε καλύτερες πρακτικές, σε νεότερη έκδοση framework.</p>
+<pre><code class="hljs language-bash">composer require --dev rector/rector
+vendor/bin/rector init
+</code></pre><p><code>rector.php</code>:</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">&lt;?php</span>
+
+<span class="hljs-keyword">use</span> <span class="hljs-title">Rector</span>\<span class="hljs-title">Config</span>\<span class="hljs-title">RectorConfig</span>;
+
+<span class="hljs-keyword">return</span> <span class="hljs-title class_">RectorConfig</span>::<span class="hljs-title function_ invoke__">configure</span>()
+    -&gt;<span class="hljs-title function_ invoke__">withPaths</span>([<span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/src&#x27;</span>, <span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/tests&#x27;</span>])
+    -&gt;<span class="hljs-title function_ invoke__">withPhpSets</span>()            <span class="hljs-comment">// όλα τα νέα features, μέχρι την έκδοση του composer.json</span>
+    -&gt;<span class="hljs-title function_ invoke__">withPreparedSets</span>(<span class="hljs-attr">deadCode</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">codeQuality</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">typeDeclarations</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">earlyReturn</span>: <span class="hljs-literal">true</span>);
+</code></pre><pre><code class="hljs language-bash">vendor/bin/rector --dry-run   <span class="hljs-comment"># δείχνει τι θα άλλαζε</span>
+vendor/bin/rector             <span class="hljs-comment"># το κάνει</span>
+</code></pre><p>💡 <strong>Για τη δουλειά:</strong> το Rector είναι ο γρηγορότερος τρόπος να ανεβάσεις ένα παλιό project σε PHP 8. Κάνει promotion, <code>match</code>, <code>str_contains</code>, τύπους και πολλά άλλα, μόνο του.</p>
+<h3>5. Όλα μαζί σε ένα script</h3>
+<pre><code class="hljs language-json"><span class="hljs-attr">&quot;scripts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;cs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;php-cs-fixer fix --dry-run --diff&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;stan&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;phpstan analyse&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;rector&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;rector --dry-run&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;test&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;phpunit&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;check&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;@cs&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;@stan&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;@rector&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;@test&quot;</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+</code></pre><p><code>composer check</code> πριν από κάθε commit. Ή αυτόματα στο CI (αύριο).</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/task-tracker</code>:</p>
+<ol>
+<li>PHPStan με level 6 και <code>composer stan</code>. Διόρθωσε ό,τι βγάλει.</li>
+<li>Ανέβα στο level 8: τι νέο βρίσκει; (Συνήθως nullables.)</li>
+<li>Πρόσθεσε σωστά <code>@return list&lt;Task&gt;</code> / <code>@param</code> εκεί που έχεις <code>array</code>.</li>
+<li>Ανέβα στο <strong>max</strong> (<code>level: max</code>). Μπορείς να φτάσεις στα 0 λάθη;</li>
+<li>Γράψε σκόπιμα ένα bug: <code>$this-&gt;storage-&gt;laod()</code> και <code>$task?-&gt;title</code> όπου το <code>$task</code> δεν είναι ποτέ null. Τι λέει το PHPStan;</li>
+<li>Rector με <code>withPhpSets()</code> σε ένα <strong>αντίγραφο</strong> του παλιού script της εβδ. 1 (<code>week01/weekend/old.php</code>). Δες με <code>--dry-run</code> τι εκσυγχρονίζει μόνο του.</li>
+<li><code>composer check</code> που τρέχει όλα (cs, stan, rector, test).</li>
+<li><strong>Bonus:</strong> τρέξε το PHPStan (level 1–3) σε ένα project της δουλειάς σου, σε αντίγραφο. Πόσα λάθη βρίσκει;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 4 – Μέρα 5&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week04/day05/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week04/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/weekend/index.html">Επόμενη →</a></footer>
+</body>
+</html>

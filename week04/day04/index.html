@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 4 – Μέρα 4: Testing με PHPUnit 🧪</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week04/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day05/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 4 – Μέρα 4: Testing με PHPUnit 🧪</h1>
+<p>Το δίχτυ ασφαλείας που σου επιτρέπει να κάνεις refactor χωρίς φόβο.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Εγκατάσταση</h3>
+<p>Μέσα στο <code>ddev ssh</code>, στο <code>projects/task-tracker</code>:</p>
+<pre><code class="hljs language-bash">composer require --dev phpunit/phpunit
+vendor/bin/phpunit --generate-configuration    <span class="hljs-comment"># φτιάχνει phpunit.xml</span>
+</code></pre><p>Στο <code>composer.json</code>: <code>&quot;autoload-dev&quot;: { &quot;psr-4&quot;: { &quot;Tests\\&quot;: &quot;tests/&quot; } }</code> και <code>&quot;scripts&quot;: { &quot;test&quot;: &quot;phpunit&quot; }</code>.</p>
+<h3>2. Το πρώτο test</h3>
+<pre><code class="hljs language-php"><span class="hljs-meta">&lt;?php</span>
+
+<span class="hljs-keyword">declare</span>(strict_types=<span class="hljs-number">1</span>);
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title class_">Tests</span>\<span class="hljs-title class_">Domain</span>;
+
+<span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Domain</span>\<span class="hljs-title">Task</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Domain</span>\<span class="hljs-title">Exception</span>\<span class="hljs-title">InvalidTaskTitle</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">PHPUnit</span>\<span class="hljs-title">Framework</span>\<span class="hljs-title">Attributes</span>\<span class="hljs-title">Test</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">PHPUnit</span>\<span class="hljs-title">Framework</span>\<span class="hljs-title">TestCase</span>;
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">TaskTest</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">TestCase</span>
+</span>{
+    <span class="hljs-meta">#[Test</span><span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">a_new_task_is_not_done</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable">$task</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Task</span>(<span class="hljs-string">&#x27;Διάβασμα&#x27;</span>);
+
+        <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertFalse</span>(<span class="hljs-variable">$task</span>-&gt;done);
+    }
+
+    <span class="hljs-meta">#[Test</span><span class="hljs-meta">]</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">it_rejects_an_empty_title</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">expectException</span>(<span class="hljs-title class_">InvalidTaskTitle</span>::<span class="hljs-variable language_">class</span>);
+
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">Task</span>(<span class="hljs-string">&#x27;   &#x27;</span>);
+    }
+}
+</code></pre><pre><code class="hljs language-bash">composer <span class="hljs-built_in">test</span>
+</code></pre><h3>3. Η δομή AAA</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// Arrange: ετοιμάζεις</span>
+<span class="hljs-variable">$cart</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Cart</span>();
+<span class="hljs-variable">$cart</span>-&gt;<span class="hljs-title function_ invoke__">add</span>(<span class="hljs-string">&#x27;Βιβλίο&#x27;</span>, <span class="hljs-title class_">Money</span>::<span class="hljs-title function_ invoke__">eur</span>(<span class="hljs-number">10</span>), <span class="hljs-attr">qty</span>: <span class="hljs-number">2</span>);
+
+<span class="hljs-comment">// Act: κάνεις ΕΝΑ πράγμα</span>
+<span class="hljs-variable">$total</span> = <span class="hljs-variable">$cart</span>-&gt;<span class="hljs-title function_ invoke__">total</span>();
+
+<span class="hljs-comment">// Assert: ελέγχεις</span>
+<span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertEquals</span>(<span class="hljs-title class_">Money</span>::<span class="hljs-title function_ invoke__">eur</span>(<span class="hljs-number">20</span>), <span class="hljs-variable">$total</span>);
+</code></pre><p>✅ Ένα test ελέγχει <strong>μία συμπεριφορά</strong>, και το όνομά του την περιγράφει σαν πρόταση.</p>
+<h3>4. Data providers: ίδιο test, πολλές τιμές</h3>
+<pre><code class="hljs language-php"><span class="hljs-meta">#[Test</span><span class="hljs-meta">]</span>
+<span class="hljs-meta">#[DataProvider</span>(<span class="hljs-string">&#x27;slugs&#x27;</span>)<span class="hljs-meta">]</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">it_makes_slugs</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$input</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$expected</span></span>): <span class="hljs-title">void</span>
+</span>{
+    <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">assertSame</span>(<span class="hljs-variable">$expected</span>, <span class="hljs-title function_ invoke__">slugify</span>(<span class="hljs-variable">$input</span>));
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-built_in">static</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">slugs</span>(<span class="hljs-params"></span>): <span class="hljs-title">iterable</span>
+</span>{
+    <span class="hljs-keyword">yield</span> <span class="hljs-string">&#x27;κενά&#x27;</span> =&gt; [<span class="hljs-string">&#x27;Hello World&#x27;</span>, <span class="hljs-string">&#x27;hello-world&#x27;</span>];
+    <span class="hljs-keyword">yield</span> <span class="hljs-string">&#x27;trim&#x27;</span> =&gt; [<span class="hljs-string">&#x27;  Rocky &#x27;</span>, <span class="hljs-string">&#x27;rocky&#x27;</span>];
+    <span class="hljs-keyword">yield</span> <span class="hljs-string">&#x27;σύμβολα&#x27;</span> =&gt; [<span class="hljs-string">&#x27;C++ &amp; PHP!&#x27;</span>, <span class="hljs-string">&#x27;c-php&#x27;</span>];
+}
+</code></pre><h3>5. Test doubles</h3>
+<table>
+<thead>
+<tr>
+<th>Είδος</th>
+<th>Τι κάνει</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Fake</strong></td>
+<td>Απλή δουλεύουσα υλοποίηση (<code>InMemoryStorage</code>, <code>FrozenClock</code>) ✅ η αγαπημένη μας</td>
+</tr>
+<tr>
+<td><strong>Stub</strong></td>
+<td>Επιστρέφει προκαθορισμένες τιμές</td>
+</tr>
+<tr>
+<td><strong>Mock</strong></td>
+<td>Ελέγχει ότι <strong>κλήθηκε</strong> μια μέθοδος</td>
+</tr>
+</tbody></table>
+<pre><code class="hljs language-php"><span class="hljs-variable">$channel</span> = <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">createMock</span>(<span class="hljs-title class_">Channel</span>::<span class="hljs-variable language_">class</span>);
+<span class="hljs-variable">$channel</span>-&gt;<span class="hljs-title function_ invoke__">expects</span>(<span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">once</span>())
+        -&gt;<span class="hljs-title function_ invoke__">method</span>(<span class="hljs-string">&#x27;send&#x27;</span>)
+        -&gt;<span class="hljs-title function_ invoke__">with</span>(<span class="hljs-string">&#x27;nikos&#x27;</span>, <span class="hljs-built_in">self</span>::<span class="hljs-title function_ invoke__">stringContains</span>(<span class="hljs-string">&#x27;ολοκληρώθηκε&#x27;</span>));
+
+<span class="hljs-variable">$service</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TaskService</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">InMemoryStorage</span>(), <span class="hljs-variable">$channel</span>, <span class="hljs-keyword">new</span> <span class="hljs-title class_">FrozenClock</span>(<span class="hljs-string">&#x27;2026-01-01&#x27;</span>));
+<span class="hljs-variable">$service</span>-&gt;<span class="hljs-title function_ invoke__">complete</span>(<span class="hljs-variable">$id</span>);
+</code></pre><p>💡 Προτίμησε fakes. Τα πολλά mocks κάνουν τα tests εύθραυστα, γιατί ελέγχουν το <strong>πώς</strong> αντί για το <strong>τι</strong>.</p>
+<h3>6. Τι ελέγχουμε</h3>
+<ul>
+<li>✅ Λογική: υπολογισμούς, κανόνες, μετατροπές, edge cases (κενό, 0, αρνητικό, όριο)</li>
+<li>✅ Value objects και domain</li>
+<li>⚠️ Λιγότερο: getters, framework, κώδικα χωρίς λογική</li>
+<li>Coverage: <code>XDEBUG_MODE=coverage vendor/bin/phpunit --coverage-text</code>. Είναι <strong>ένδειξη</strong>, όχι στόχος. 100% coverage δεν σημαίνει 0 bugs.</li>
+</ul>
+<h3>(Εναλλακτική: Pest)</h3>
+<p>Πιο σύντομη σύνταξη πάνω στο PHPUnit: <code>test(&#39;νέο task δεν είναι done&#39;, fn() =&gt; expect(new Task(&#39;x&#39;)-&gt;done)-&gt;toBeFalse());</code>. Αξίζει να το δεις αργότερα. Εδώ μένουμε στο PHPUnit, που το βρίσκεις παντού.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/task-tracker</code>:</p>
+<ol>
+<li>Εγκατάσταση PHPUnit, <code>phpunit.xml</code>, <code>composer test</code>.</li>
+<li><code>tests/Domain/TaskTest.php</code>: νέο task όχι done, <code>complete()</code> το κάνει done, κενός τίτλος → exception, 101 χαρακτήρες → exception.</li>
+<li><code>PriorityTest</code> με data provider: <code>tryFrom</code> για <code>low</code> / <code>normal</code> / <code>high</code> / <code>xyz</code>.</li>
+<li><code>tests/Service/TaskServiceTest.php</code> με <code>InMemoryStorage</code> και <code>FrozenClock</code>: το <code>add</code> αποθηκεύει, το <code>pending()</code> φέρνει μόνο τα ανολοκλήρωτα, και το <code>complete</code> αγνώστου id → <code>TaskNotFound</code>.</li>
+<li>Ένα test με <strong>mock</strong> του <code>Channel</code> που ελέγχει ότι το <code>complete()</code> στέλνει ειδοποίηση.</li>
+<li>Χάλασε σκόπιμα τη λογική (π.χ. το <code>pending()</code> να γυρίζει όλα) και δες ποια tests κοκκινίζουν.</li>
+<li><code>tests/Storage/JsonStorageTest.php</code> με προσωρινό αρχείο (<code>sys_get_temp_dir()</code>): save → load δίνει τα ίδια, και χαλασμένο JSON → <code>StorageCorrupted</code>.</li>
+<li><strong>Bonus:</strong> coverage report. Ποια σημεία δεν καλύπτονται;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 4 – Μέρα 4&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week04/day04/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week04/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day05/index.html">Επόμενη →</a></footer>
+</body>
+</html>

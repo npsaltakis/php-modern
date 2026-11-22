@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 1 – Μέρα 1: Setup, strict_types, σύγχρονοι τύποι 🐘</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><span></span><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/day02/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 1 – Μέρα 1: Setup, <code>strict_types</code>, σύγχρονοι τύποι 🐘</h1>
+<p>Η PHP 8 είναι σχεδόν άλλη γλώσσα σε σχέση με την PHP 5/7: <strong>τύποι παντού</strong>, αυστηρότερα σφάλματα και πολύ λιγότερα «μαγικά». Σήμερα στήνουμε το περιβάλλον και βλέπουμε τους τύπους.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Τρέξιμο</h3>
+<p>Σε τερματικό WSL (Ubuntu), στον φάκελο του repo:</p>
+<pre><code class="hljs language-bash">ddev start
+ddev php -v                              <span class="hljs-comment"># PHP 8.5.x</span>
+ddev php week01/day01/exercise.php       <span class="hljs-comment"># τρέχει μια άσκηση</span>
+</code></pre><h3>2. <code>declare(strict_types=1);</code></h3>
+<p>Μπαίνει στην <strong>πρώτη γραμμή</strong> κάθε αρχείου. Χωρίς αυτό η PHP μετατρέπει σιωπηλά τις τιμές (<code>&quot;5&quot;</code> → <code>5</code>). Με αυτό, λάθος τύπος σημαίνει <code>TypeError</code>.</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">&lt;?php</span>
+<span class="hljs-keyword">declare</span>(strict_types=<span class="hljs-number">1</span>);
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">double</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$n</span></span>): <span class="hljs-title">int</span>
+</span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-variable">$n</span> * <span class="hljs-number">2</span>;
+}
+
+<span class="hljs-keyword">echo</span> <span class="hljs-keyword">double</span>(<span class="hljs-number">5</span>);     <span class="hljs-comment">// 10</span>
+<span class="hljs-keyword">echo</span> <span class="hljs-keyword">double</span>(<span class="hljs-string">&quot;5&quot;</span>);   <span class="hljs-comment">// TypeError με strict_types, 10 χωρίς</span>
+</code></pre><p>✅ <strong>Καλή πρακτική:</strong> <code>strict_types=1</code> σε <strong>κάθε</strong> αρχείο. Το βάζουν όλα τα σύγχρονα projects.</p>
+<h3>3. Τύποι παραμέτρων, επιστροφής και properties</h3>
+<table>
+<thead>
+<tr>
+<th>Τύπος</th>
+<th>Από</th>
+<th>Παράδειγμα</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>scalar</td>
+<td>7.0</td>
+<td><code>int</code>, <code>float</code>, <code>string</code>, <code>bool</code></td>
+</tr>
+<tr>
+<td>nullable</td>
+<td>7.1</td>
+<td><code>?string</code>: string ή <code>null</code></td>
+</tr>
+<tr>
+<td><code>void</code></td>
+<td>7.1</td>
+<td>δεν επιστρέφει τίποτα</td>
+</tr>
+<tr>
+<td>typed properties</td>
+<td>7.4</td>
+<td><code>private int $count = 0;</code></td>
+</tr>
+<tr>
+<td>🆕 <strong>union</strong></td>
+<td>8.0</td>
+<td><code>int|string</code></td>
+</tr>
+<tr>
+<td>🆕 <strong><code>mixed</code></strong></td>
+<td>8.0</td>
+<td>οτιδήποτε (απόφυγέ το)</td>
+</tr>
+<tr>
+<td>🆕 <strong><code>static</code></strong> (return)</td>
+<td>8.0</td>
+<td>επιστρέφει την ίδια κλάση (fluent)</td>
+</tr>
+<tr>
+<td>🆕 <strong><code>never</code></strong></td>
+<td>8.1</td>
+<td>δεν επιστρέφει ποτέ (πάντα <code>throw</code> ή <code>exit</code>)</td>
+</tr>
+<tr>
+<td>🆕 <strong>intersection</strong></td>
+<td>8.1</td>
+<td><code>Countable&amp;Iterator</code></td>
+</tr>
+</tbody></table>
+<pre><code class="hljs language-php"><span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">findUser</span>(<span class="hljs-params"><span class="hljs-keyword">int</span>|<span class="hljs-keyword">string</span> <span class="hljs-variable">$id</span></span>): ?<span class="hljs-title">User</span> </span>{ <span class="hljs-comment">/* ... */</span> }
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">fail</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$message</span></span>): <span class="hljs-title">never</span>
+</span>{
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">RuntimeException</span>(<span class="hljs-variable">$message</span>);
+}
+</code></pre><h3>4. 🆕 8.0: <code>throw</code> ως έκφραση</h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$name</span> = <span class="hljs-variable">$input</span>[<span class="hljs-string">&#x27;name&#x27;</span>] ?? <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">InvalidArgumentException</span>(<span class="hljs-string">&#x27;Λείπει το όνομα&#x27;</span>);
+</code></pre><h3>5. 🆕 8.0: Αυστηρότερη σύγκριση string ↔ αριθμού</h3>
+<pre><code class="hljs language-php"><span class="hljs-title function_ invoke__">var_dump</span>(<span class="hljs-number">0</span> == <span class="hljs-string">&quot;abc&quot;</span>);   <span class="hljs-comment">// PHP 7: true 😱   PHP 8: false</span>
+</code></pre><p>✅ <strong>Καλή πρακτική:</strong> πάντα <code>===</code> και <code>!==</code>.</p>
+<h3>6. Η PHP 8 σκάει πιο εύκολα (και καλά κάνει)</h3>
+<p>Πολλά warnings έγιναν <code>TypeError</code> ή <code>ValueError</code>, π.χ. <code>strlen([])</code>. Το λάθος το βλέπεις αμέσως και όχι μήνες μετά στην παραγωγή.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Φτιάξε το <code>week01/day01/exercise.php</code>:</p>
+<ol>
+<li><code>declare(strict_types=1);</code> στην αρχή.</li>
+<li>Function <code>formatPrice(float $amount, string $currency = &#39;€&#39;): string</code> που επιστρέφει π.χ. <code>&quot;12.50 €&quot;</code> (με <code>number_format</code>).</li>
+<li>Function <code>parseId(int|string $id): int</code>: αν είναι string, να το μετατρέπει με <code>(int)</code>, και αν το αποτέλεσμα είναι <code>&lt;= 0</code>, να κάνει <code>throw new InvalidArgumentException(...)</code>.</li>
+<li>Function <code>findMovie(array $movies, int $id): ?array</code>: επιστρέφει την ταινία ή <code>null</code>.</li>
+<li>Function <code>abort(string $msg): never</code>, που κάνει <code>throw new RuntimeException($msg)</code>.</li>
+<li>Με <code>??</code> + <code>throw</code>: <code>$title = findMovie($movies, 99)[&#39;title&#39;] ?? throw new ...</code>. Τύλιξέ το σε <code>try</code>/<code>catch</code> και τύπωσε το μήνυμα.</li>
+<li>Κάλεσε το <code>formatPrice(&quot;10&quot;)</code> και δες το <code>TypeError</code>. Μετά σβήσε το <code>strict_types</code> και δες τη διαφορά. Ξαναβάλ&#39; το!</li>
+<li><strong>Bonus:</strong> <code>var_dump(0 == &quot;a&quot;, &quot;1&quot; == &quot;01&quot;, &quot;10&quot; == &quot;1e1&quot;, 100 == &quot;1e2&quot;);</code>. Εξήγησε στον εαυτό σου κάθε αποτέλεσμα.</li>
+</ol>
+<p>Τρέξιμο: <code>ddev php week01/day01/exercise.php</code></p>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα (κουτάκι παρακάτω) και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 1 – Μέρα 1&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week01/day01/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><span></span><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week01/day02/index.html">Επόμενη →</a></footer>
+</body>
+</html>

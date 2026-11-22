@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 1 – Σαββατοκύριακο: Εκσυγχρονισμός ενός παλιού script 🔧</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week01/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/day01/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 1 – Σαββατοκύριακο: Εκσυγχρονισμός ενός παλιού script 🔧</h1>
+<p>Παίρνεις κώδικα «PHP 5/7 στυλ» και τον κάνεις σύγχρονη PHP 8, με όσα έμαθες αυτή την εβδομάδα.</p>
+<p><strong>Χρόνος:</strong> 1 ώρα.</p>
+<h2>Ο παλιός κώδικας</h2>
+<p>Αντέγραψέ τον στο <code>week01/weekend/old.php</code>:</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">&lt;?php</span>
+<span class="hljs-title function_ invoke__">define</span>(<span class="hljs-string">&#x27;STATUS_ACTIVE&#x27;</span>, <span class="hljs-number">1</span>);
+<span class="hljs-title function_ invoke__">define</span>(<span class="hljs-string">&#x27;STATUS_BANNED&#x27;</span>, <span class="hljs-number">2</span>);
+
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">User</span> </span>{
+    <span class="hljs-keyword">var</span> <span class="hljs-variable">$name</span>;
+    <span class="hljs-keyword">var</span> <span class="hljs-variable">$email</span>;
+    <span class="hljs-keyword">var</span> <span class="hljs-variable">$status</span>;
+    <span class="hljs-keyword">var</span> <span class="hljs-variable">$address</span>;
+
+    <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">User</span>(<span class="hljs-params"><span class="hljs-variable">$name</span>, <span class="hljs-variable">$email</span>, <span class="hljs-variable">$status</span>, <span class="hljs-variable">$address</span> = <span class="hljs-literal">null</span></span>) </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;name = <span class="hljs-variable">$name</span>;
+        <span class="hljs-variable language_">$this</span>-&gt;email = <span class="hljs-variable">$email</span>;
+        <span class="hljs-variable language_">$this</span>-&gt;status = <span class="hljs-variable">$status</span>;
+        <span class="hljs-variable language_">$this</span>-&gt;address = <span class="hljs-variable">$address</span>;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">getStatusLabel</span>(<span class="hljs-params"></span>) </span>{
+        <span class="hljs-keyword">switch</span> (<span class="hljs-variable language_">$this</span>-&gt;status) {
+            <span class="hljs-keyword">case</span> STATUS_ACTIVE: <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;Ενεργός&#x27;</span>; <span class="hljs-keyword">break</span>;
+            <span class="hljs-keyword">case</span> STATUS_BANNED: <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;Αποκλεισμένος&#x27;</span>; <span class="hljs-keyword">break</span>;
+            <span class="hljs-keyword">default</span>: <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;?&#x27;</span>;
+        }
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">getCity</span>(<span class="hljs-params"></span>) </span>{
+        <span class="hljs-keyword">if</span> (<span class="hljs-variable language_">$this</span>-&gt;address != <span class="hljs-literal">null</span> &amp;&amp; <span class="hljs-keyword">isset</span>(<span class="hljs-variable language_">$this</span>-&gt;address[<span class="hljs-string">&#x27;city&#x27;</span>])) {
+            <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;address[<span class="hljs-string">&#x27;city&#x27;</span>];
+        }
+        <span class="hljs-keyword">return</span> <span class="hljs-string">&#x27;Άγνωστη&#x27;</span>;
+    }
+}
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">filterActive</span>(<span class="hljs-params"><span class="hljs-variable">$users</span></span>) </span>{
+    <span class="hljs-variable">$result</span> = <span class="hljs-keyword">array</span>();
+    <span class="hljs-keyword">foreach</span> (<span class="hljs-variable">$users</span> <span class="hljs-keyword">as</span> <span class="hljs-variable">$u</span>) {
+        <span class="hljs-keyword">if</span> (<span class="hljs-variable">$u</span>-&gt;status == STATUS_ACTIVE) <span class="hljs-variable">$result</span>[] = <span class="hljs-variable">$u</span>;
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-variable">$result</span>;
+}
+
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">isGmail</span>(<span class="hljs-params"><span class="hljs-variable">$email</span></span>) </span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">strpos</span>(<span class="hljs-variable">$email</span>, <span class="hljs-string">&#x27;@gmail.com&#x27;</span>) !== <span class="hljs-literal">false</span>;
+}
+
+<span class="hljs-variable">$users</span> = <span class="hljs-keyword">array</span>(
+    <span class="hljs-keyword">new</span> <span class="hljs-title class_">User</span>(<span class="hljs-string">&#x27;Νίκος&#x27;</span>, <span class="hljs-string">&#x27;nikos@gmail.com&#x27;</span>, <span class="hljs-number">1</span>, <span class="hljs-keyword">array</span>(<span class="hljs-string">&#x27;city&#x27;</span> =&gt; <span class="hljs-string">&#x27;Αθήνα&#x27;</span>)),
+    <span class="hljs-keyword">new</span> <span class="hljs-title class_">User</span>(<span class="hljs-string">&#x27;Μαρία&#x27;</span>, <span class="hljs-string">&#x27;maria@example.com&#x27;</span>, <span class="hljs-number">2</span>),
+    <span class="hljs-keyword">new</span> <span class="hljs-title class_">User</span>(<span class="hljs-string">&#x27;Γιώργος&#x27;</span>, <span class="hljs-string">&#x27;giorgos@gmail.com&#x27;</span>, <span class="hljs-number">1</span>),
+);
+
+<span class="hljs-keyword">foreach</span> (<span class="hljs-title function_ invoke__">filterActive</span>(<span class="hljs-variable">$users</span>) <span class="hljs-keyword">as</span> <span class="hljs-variable">$u</span>) {
+    <span class="hljs-keyword">echo</span> <span class="hljs-variable">$u</span>-&gt;name . <span class="hljs-string">&#x27; - &#x27;</span> . <span class="hljs-variable">$u</span>-&gt;<span class="hljs-title function_ invoke__">getStatusLabel</span>() . <span class="hljs-string">&#x27; - &#x27;</span> . <span class="hljs-variable">$u</span>-&gt;<span class="hljs-title function_ invoke__">getCity</span>() . <span class="hljs-string">&#x27; - &#x27;</span> . (<span class="hljs-title function_ invoke__">isGmail</span>(<span class="hljs-variable">$u</span>-&gt;email) ? <span class="hljs-string">&#x27;gmail&#x27;</span> : <span class="hljs-string">&#x27;άλλο&#x27;</span>) . <span class="hljs-string">&quot;\n&quot;</span>;
+}
+</code></pre><p>(Ο constructor με το όνομα της κλάσης δεν δουλεύει καν στην PHP 8. Τρέξ&#39; το να δεις.)</p>
+<h2>Η αποστολή: <code>week01/weekend/modern.php</code></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <code>declare(strict_types=1);</code></li>
+<li><input disabled="" type="checkbox"> <code>enum UserStatus: int</code> με μέθοδο <code>label()</code> (αντί για <code>define</code> + <code>switch</code>)</li>
+<li><input disabled="" type="checkbox"> Value objects <code>Email</code> (με έλεγχο) και <code>Address</code> (readonly, <code>city</code>)</li>
+<li><input disabled="" type="checkbox"> <code>final class User</code> με constructor promotion και <code>readonly</code>, με τύπους παντού</li>
+<li><input disabled="" type="checkbox"> <code>?Address</code> και <code>$user-&gt;address?-&gt;city ?? &#39;Άγνωστη&#39;</code></li>
+<li><input disabled="" type="checkbox"> <code>str_ends_with</code> για το gmail</li>
+<li><input disabled="" type="checkbox"> <code>array_filter</code> + <code>fn</code> αντί για foreach</li>
+<li><input disabled="" type="checkbox"> Named arguments εκεί που βοηθούν</li>
+<li><input disabled="" type="checkbox"> Ίδια έξοδος με το παλιό</li>
+<li><input disabled="" type="checkbox"> Μέτρα: πόσες γραμμές πριν και πόσες μετά;</li>
+</ul>
+<h2>Ερωτήσεις για σκέψη</h2>
+<ol>
+<li>Ποια bugs <strong>δεν</strong> μπορούν πια να συμβούν στη νέα εκδοχή;</li>
+<li>Τι θα γινόταν στο παλιό με <code>new User(&#39;X&#39;, &#39;x&#39;, 3)</code>; Και στο νέο;</li>
+</ol>
+<h2>Κλείσιμο</h2>
+<p>Τσέκαρε το Σ/Κ και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 1 – Σ/Κ&quot;</code>, <code>git push</code>. 🎉 Πρώτη εβδομάδα!</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week01/weekend/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week01/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/day01/index.html">Επόμενη →</a></footer>
+</body>
+</html>

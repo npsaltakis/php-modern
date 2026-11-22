@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 3 – Μέρα 3: Exceptions σωστά 🚨</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week03/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day04/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 3 – Μέρα 3: Exceptions σωστά 🚨</h1>
+<p>Πώς χειρίζεσαι τα λάθη ώστε να <strong>φαίνονται</strong> και να μη χάνονται.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Η ιεραρχία</h3>
+<pre><code class="hljs">Throwable
+├── Error                 ← λάθη του κώδικα (TypeError, ValueError, DivisionByZeroError…)
+└── Exception             ← αναμενόμενα προβλήματα
+    ├── LogicException        ← bug: δεν έπρεπε να συμβεί (InvalidArgumentException, DomainException)
+    └── RuntimeException      ← πρόβλημα του περιβάλλοντος (αρχείο, δίκτυο, βάση)
+</code></pre><h3>2. Δικές σου exceptions</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">namespace</span> <span class="hljs-title class_">App</span>\<span class="hljs-title class_">Domain</span>\<span class="hljs-title class_">Exception</span>;
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">TaskNotFound</span> <span class="hljs-keyword">extends</span> \<span class="hljs-title">RuntimeException</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">static</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">withId</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">self</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">self</span>(<span class="hljs-string">&quot;Δεν βρέθηκε task με id <span class="hljs-subst">$id</span>&quot;</span>);
+    }
+}
+
+<span class="hljs-keyword">throw</span> <span class="hljs-title class_">TaskNotFound</span>::<span class="hljs-title function_ invoke__">withId</span>(<span class="hljs-number">42</span>);
+</code></pre><p>✅ Τα ονόματα λένε <strong>τι</strong> έγινε (<code>TaskNotFound</code>), όχι «TaskException». Τα «named constructors» (<code>withId</code>) κρατούν τα μηνύματα σε ένα σημείο.</p>
+<h3>3. Exception chaining: κράτα την αιτία</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">try</span> {
+    <span class="hljs-variable">$json</span> = <span class="hljs-title function_ invoke__">file_get_contents</span>(<span class="hljs-variable">$path</span>) ?: <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">RuntimeException</span>(<span class="hljs-string">&quot;Δεν διαβάζεται: <span class="hljs-subst">$path</span>&quot;</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">json_decode</span>(<span class="hljs-variable">$json</span>, <span class="hljs-literal">true</span>, <span class="hljs-attr">flags</span>: JSON_THROW_ON_ERROR);
+} <span class="hljs-keyword">catch</span> (JsonException <span class="hljs-variable">$e</span>) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">StorageCorrupted</span>(<span class="hljs-string">&quot;Χαλασμένο αρχείο: <span class="hljs-subst">$path</span>&quot;</span>, previous: <span class="hljs-variable">$e</span>);   <span class="hljs-comment">// 👈 previous</span>
+}
+</code></pre><h3>4. Τα 6 λάθη που βλέπουμε συχνά</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ 1. Κατάποση: το λάθος εξαφανίζεται</span>
+<span class="hljs-keyword">try</span> { <span class="hljs-title function_ invoke__">save</span>(); } <span class="hljs-keyword">catch</span> (<span class="hljs-built_in">Exception</span> <span class="hljs-variable">$e</span>) {}
+
+<span class="hljs-comment">// ❌ 2. Pokemon catch (τα πιάνεις όλα)</span>
+<span class="hljs-keyword">catch</span> (\<span class="hljs-built_in">Throwable</span> <span class="hljs-variable">$e</span>) { <span class="hljs-keyword">echo</span> <span class="hljs-string">&#x27;Κάτι πήγε στραβά&#x27;</span>; }
+
+<span class="hljs-comment">// ❌ 3. Exceptions για κανονική ροή</span>
+<span class="hljs-keyword">try</span> { <span class="hljs-variable">$user</span> = <span class="hljs-title function_ invoke__">find</span>(<span class="hljs-variable">$id</span>); } <span class="hljs-keyword">catch</span> (NotFound) { <span class="hljs-variable">$user</span> = <span class="hljs-literal">null</span>; }
+<span class="hljs-comment">// ✅ αν το «δεν βρέθηκε» είναι αναμενόμενο: find(): ?User</span>
+
+<span class="hljs-comment">// ❌ 4. return false / -1 / null για λάθη (ο καλών το ξεχνάει)</span>
+<span class="hljs-comment">// ❌ 5. Μήνυμα χωρίς context: &quot;Error&quot;</span>
+<span class="hljs-comment">// ❌ 6. Εμφάνιση του $e-&gt;getMessage() στον χρήστη (διαρρέουν πληροφορίες)</span>
+</code></pre><h3>5. Πού τα πιάνουμε</h3>
+<ul>
+<li><strong>Χαμηλά</strong>: μόνο αν μπορείς να κάνεις κάτι (retry, εναλλακτική τιμή, μετατροπή σε δική σου exception)</li>
+<li><strong>Ψηλά</strong>: ένας κεντρικός handler (στο <code>bin/app.php</code> ή στο front controller) που κάνει log και δείχνει φιλικό μήνυμα</li>
+</ul>
+<pre><code class="hljs language-php"><span class="hljs-title function_ invoke__">set_exception_handler</span>(function (\<span class="hljs-built_in">Throwable</span> <span class="hljs-variable">$e</span>): <span class="hljs-keyword">void</span> {
+    <span class="hljs-title function_ invoke__">error_log</span>((<span class="hljs-keyword">string</span>) <span class="hljs-variable">$e</span>);
+    <span class="hljs-title function_ invoke__">fwrite</span>(STDERR, <span class="hljs-string">&quot;Σφάλμα: κάτι πήγε στραβά.\n&quot;</span>);
+    <span class="hljs-keyword">exit</span>(<span class="hljs-number">1</span>);
+});
+</code></pre><h3>6. <code>finally</code></h3>
+<p>Τρέχει πάντα, με ή χωρίς exception. Ιδανικό για «καθάρισμα» (κλείσιμο αρχείων, locks).</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/task-tracker</code>:</p>
+<ol>
+<li><code>src/Domain/Exception/</code>: <code>TaskNotFound</code> (με <code>withId</code>), <code>InvalidTaskTitle</code> (με <code>empty()</code> και <code>tooLong(int $max)</code>).</li>
+<li>Το <code>Task</code> να πετάει <code>InvalidTaskTitle</code> αν ο τίτλος είναι κενός ή πάνω από 100 χαρακτήρες (<code>mb_strlen</code>!).</li>
+<li><code>src/Storage/StorageCorrupted.php</code>. Στο <code>JsonStorage::load()</code>, πιάσε το <code>JsonException</code> και ξαναπέτα το ως <code>StorageCorrupted</code> με <code>previous</code>.</li>
+<li>Δοκίμασε: γράψε χαλασμένο JSON στο αρχείο και τύπωσε <code>$e-&gt;getPrevious()-&gt;getMessage()</code>.</li>
+<li>Κλάση <code>TaskList</code> με <code>get(int $id): Task</code> (πετάει <code>TaskNotFound</code>) και <code>find(int $id): ?Task</code> (επιστρέφει null). Πότε θα χρησιμοποιούσες το καθένα;</li>
+<li><code>set_exception_handler</code> στο <code>bin/app.php</code>.</li>
+<li>Βρες σε δικό σου παλιό κώδικα ένα από τα 6 λάθη και σημείωσε πώς θα το διόρθωνες.</li>
+<li><strong>Bonus:</strong> function <code>retry(callable $fn, int $times = 3): mixed</code>, που ξαναδοκιμάζει σε <code>RuntimeException</code> και ξαναπετάει την τελευταία.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 3 – Μέρα 3&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week03/day03/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week03/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day04/index.html">Επόμενη →</a></footer>
+</body>
+</html>

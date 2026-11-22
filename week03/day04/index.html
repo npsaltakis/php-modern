@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 3 – Μέρα 4: Interfaces, abstract, traits, final: composition over inheritance 🧩</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week03/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day05/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 3 – Μέρα 4: Interfaces, abstract, traits, <code>final</code>: composition over inheritance 🧩</h1>
+<p>Πότε κληρονομικότητα, πότε interface, πότε trait, και γιατί οι έμπειροι λένε «σχεδόν ποτέ <code>extends</code>».</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Τα εργαλεία</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Τι είναι</th>
+<th>Πότε</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>interface</code></td>
+<td>«Συμβόλαιο»: <strong>τι</strong> κάνει κάτι, όχι πώς</td>
+<td>Σχεδόν πάντα, στα όρια (storage, mailer, clock)</td>
+</tr>
+<tr>
+<td><code>abstract class</code></td>
+<td>Μισοτελειωμένη κλάση με κοινό κώδικα</td>
+<td>Σπάνια: πραγματικό «είναι-ένα» με κοινή λογική</td>
+</tr>
+<tr>
+<td><code>trait</code></td>
+<td>Copy-paste κώδικα από τον compiler</td>
+<td>Μικρά, ανεξάρτητα κομμάτια (π.χ. <code>HasTimestamps</code>)</td>
+</tr>
+<tr>
+<td><code>final class</code></td>
+<td>Δεν κληρονομείται</td>
+<td>✅ <strong>Προεπιλογή</strong> για κάθε νέα κλάση</td>
+</tr>
+</tbody></table>
+<h3>2. Interface</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">TaskStorage</span>
+</span>{
+    <span class="hljs-comment">/** <span class="hljs-doctag">@return</span> list&lt;Task&gt; */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">load</span>(<span class="hljs-params"></span>): <span class="hljs-title">array</span></span>;
+
+    <span class="hljs-comment">/** <span class="hljs-doctag">@param</span> list&lt;Task&gt; $tasks */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">save</span>(<span class="hljs-params"><span class="hljs-keyword">array</span> <span class="hljs-variable">$tasks</span></span>): <span class="hljs-title">void</span></span>;
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">JsonStorage</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">TaskStorage</span> </span>{ <span class="hljs-comment">/* ... */</span> }
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">InMemoryStorage</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">TaskStorage</span> </span>{ <span class="hljs-comment">/* ... */</span> }   <span class="hljs-comment">// για tests!</span>
+</code></pre><p>Ο κώδικας που χρησιμοποιεί storage εξαρτάται από το <strong>interface</strong>, όχι από το JSON. Αύριο αλλάζεις σε βάση χωρίς να αγγίξεις τίποτα άλλο.</p>
+<h3>3. Γιατί όχι κληρονομικότητα</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Το κλασικό «δέντρο» που σπάει</span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Notification</span> </span>{}
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">EmailNotification</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">Notification</span> </span>{}
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">UrgentEmailNotification</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">EmailNotification</span> </span>{}
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">UrgentSmsNotification</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">SmsNotification</span> </span>{}   <span class="hljs-comment">// διπλός κώδικας «urgent»…</span>
+</code></pre><p>Προβλήματα: σφιχτό δέσιμο, μια αλλαγή στον γονιό σπάει τα παιδιά, και συνδυασμοί που «εκρήγνυνται».</p>
+<h3>4. ✅ Composition: «έχει-ένα» αντί για «είναι-ένα»</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">Channel</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">send</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$to</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$message</span></span>): <span class="hljs-title">void</span></span>;
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">EmailChannel</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">Channel</span> </span>{ <span class="hljs-comment">/* ... */</span> }
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">SmsChannel</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">Channel</span> </span>{ <span class="hljs-comment">/* ... */</span> }
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Notifier</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> Channel <span class="hljs-variable">$channel</span></span>) </span>{}
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">notify</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$to</span>, <span class="hljs-keyword">string</span> <span class="hljs-variable">$msg</span>, <span class="hljs-keyword">bool</span> <span class="hljs-variable">$urgent</span> = <span class="hljs-literal">false</span></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;channel-&gt;<span class="hljs-title function_ invoke__">send</span>(<span class="hljs-variable">$to</span>, <span class="hljs-variable">$urgent</span> ? <span class="hljs-string">&quot;🚨 <span class="hljs-subst">$msg</span>&quot;</span> : <span class="hljs-variable">$msg</span>);
+    }
+}
+
+<span class="hljs-keyword">new</span> <span class="hljs-title class_">Notifier</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">SmsChannel</span>())-&gt;<span class="hljs-title function_ invoke__">notify</span>(<span class="hljs-string">&#x27;69...&#x27;</span>, <span class="hljs-string">&#x27;Γεια&#x27;</span>, <span class="hljs-attr">urgent</span>: <span class="hljs-literal">true</span>);
+</code></pre><h3>5. Traits: με μέτρο</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">HasTimestamps</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">private</span>(set) ?\DateTimeImmutable <span class="hljs-variable">$updatedAt</span> = <span class="hljs-literal">null</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">touch</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;updatedAt = <span class="hljs-keyword">new</span> <span class="hljs-title class_">\DateTimeImmutable</span>();
+    }
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Task</span> </span>{ <span class="hljs-keyword">use</span> <span class="hljs-title">HasTimestamps</span>; }
+</code></pre><p>⚠️ Αν ένα trait χρειάζεται dependencies ή γίνεται μεγάλο, θέλει δική του κλάση (composition).</p>
+<h3>6. Γιατί <code>final</code> από προεπιλογή</h3>
+<ul>
+<li>Σε προστατεύει από κληρονομικότητα που δεν σχεδίασες</li>
+<li>Το βγάζεις εύκολα όταν το χρειαστείς. Το αντίθετο σπάει κώδικα.</li>
+<li>Για «εναλλακτικές» υλοποιήσεις και στα tests, χρησιμοποιείς interfaces</li>
+</ul>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/task-tracker</code>:</p>
+<ol>
+<li>Interface <code>App\Storage\TaskStorage</code> με <code>load()</code> / <code>save()</code>, και <code>JsonStorage implements TaskStorage</code>.</li>
+<li><code>InMemoryStorage implements TaskStorage</code> (κρατάει τα tasks σε πίνακα). Θα σου χρειαστεί στα tests την εβδ. 4!</li>
+<li>Interface <code>App\Notify\Channel</code> και δύο υλοποιήσεις: <code>ConsoleChannel</code> (echo) και <code>FileChannel</code> (γράφει σε <code>.log</code>).</li>
+<li><code>final class Notifier</code> με composition, όπως στη θεωρία.</li>
+<li>Trait <code>HasTimestamps</code> στο <code>Task</code>, με <code>touch()</code> όταν γίνεται <code>done</code>.</li>
+<li>Κάνε όλες τις κλάσεις <code>final</code> (εκτός αν υπάρχει λόγος). Αν έβαλες τον κανόνα <code>final_class</code> στο CS Fixer, το κάνει μόνο του.</li>
+<li>Γράψε σε σχόλιο: γιατί το <code>TaskList</code> δέχεται <code>TaskStorage</code> και όχι <code>JsonStorage</code>;</li>
+<li><strong>Bonus:</strong> decorator <code>UppercaseChannel implements Channel</code>, που τυλίγει ένα άλλο <code>Channel</code> και κάνει το μήνυμα κεφαλαία. Χωρίς <code>extends</code>!</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 3 – Μέρα 4&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week03/day04/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week03/day03/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day05/index.html">Επόμενη →</a></footer>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 3 – Μέρα 2: Namespaces, PSR-12 / PER, PHP CS Fixer 🎨</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week03/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day03/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 3 – Μέρα 2: Namespaces, PSR-12 / PER, PHP CS Fixer 🎨</h1>
+<p>Κώδικας που μοιάζει σαν να τον έγραψε ένας άνθρωπος, όσοι κι αν δουλεύουν πάνω του.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Τα PSR που αξίζει να ξέρεις</h3>
+<p>Τα <strong>PSR</strong> (PHP Standards Recommendations) τα βγάζει το PHP-FIG.</p>
+<table>
+<thead>
+<tr>
+<th>PSR</th>
+<th>Τι ορίζει</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PSR-1, PSR-12 → <strong>PER Coding Style</strong></td>
+<td>Μορφή κώδικα (κενά, αγκύλες, ονόματα)</td>
+</tr>
+<tr>
+<td>PSR-4</td>
+<td>Autoloading (χθες)</td>
+</tr>
+<tr>
+<td>PSR-3</td>
+<td>Interface για loggers (<code>LoggerInterface</code>)</td>
+</tr>
+<tr>
+<td>PSR-7 / PSR-15 / PSR-17</td>
+<td>HTTP μηνύματα και middleware (εβδ. 5)</td>
+</tr>
+<tr>
+<td>PSR-11</td>
+<td>Interface για containers (Παρασκευή)</td>
+</tr>
+<tr>
+<td>PSR-20</td>
+<td>Clock (<code>ClockInterface</code>), για ελέγξιμο χρόνο</td>
+</tr>
+</tbody></table>
+<h3>2. Namespaces και <code>use</code></h3>
+<pre><code class="hljs language-php"><span class="hljs-meta">&lt;?php</span>
+
+<span class="hljs-keyword">declare</span>(strict_types=<span class="hljs-number">1</span>);
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title class_">App</span>\<span class="hljs-title class_">Storage</span>;
+
+<span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Task</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">DateTimeImmutable</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">InvalidArgumentException</span> <span class="hljs-keyword">as</span> <span class="hljs-title">InvalidArg</span>;   <span class="hljs-comment">// alias</span>
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">JsonStorage</span>
+</span>{
+    <span class="hljs-comment">// ...</span>
+}
+</code></pre><ul>
+<li>Μέσα σε namespace, οι κλάσεις της PHP θέλουν <code>\</code> ή <code>use</code>: <code>\DateTimeImmutable</code></li>
+<li>Οι functions κάνουν fallback στο global namespace, αλλά τα εργαλεία προτιμούν <code>use function</code> ή <code>\strlen()</code> (λίγο ταχύτερο)</li>
+</ul>
+<h3>3. Βασικοί κανόνες στυλ (PER)</h3>
+<ul>
+<li>4 κενά, όχι tabs</li>
+<li><code>{</code> των <strong>κλάσεων</strong> και των <strong>μεθόδων</strong> σε νέα γραμμή, των <code>if</code> / <code>foreach</code> στην ίδια</li>
+<li>Μία κενή γραμμή μετά το <code>namespace</code> και μετά τα <code>use</code></li>
+<li><code>PascalCase</code> για κλάσεις, <code>camelCase</code> για μεθόδους και μεταβλητές, <code>UPPER_CASE</code> για σταθερές</li>
+<li>Πάντα visibility (<code>public</code> / <code>private</code>), και πάντα <code>{}</code> ακόμα και σε μονόγραμμα <code>if</code></li>
+</ul>
+<h3>4. 🔧 PHP CS Fixer: το στυλ το διορθώνει μηχάνημα</h3>
+<pre><code class="hljs language-bash">composer require --dev friendsofphp/php-cs-fixer
+</code></pre><p><code>.php-cs-fixer.dist.php</code>:</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">&lt;?php</span>
+
+<span class="hljs-keyword">return</span> (<span class="hljs-keyword">new</span> <span class="hljs-title class_">PhpCsFixer\Config</span>())
+    -&gt;<span class="hljs-title function_ invoke__">setRules</span>([
+        <span class="hljs-string">&#x27;@PER-CS&#x27;</span> =&gt; <span class="hljs-literal">true</span>,
+        <span class="hljs-string">&#x27;@PHP84Migration&#x27;</span> =&gt; <span class="hljs-literal">true</span>,
+        <span class="hljs-string">&#x27;declare_strict_types&#x27;</span> =&gt; <span class="hljs-literal">true</span>,
+        <span class="hljs-string">&#x27;ordered_imports&#x27;</span> =&gt; <span class="hljs-literal">true</span>,
+        <span class="hljs-string">&#x27;no_unused_imports&#x27;</span> =&gt; <span class="hljs-literal">true</span>,
+        <span class="hljs-string">&#x27;final_class&#x27;</span> =&gt; <span class="hljs-literal">true</span>,
+    ])
+    -&gt;<span class="hljs-title function_ invoke__">setRiskyAllowed</span>(<span class="hljs-literal">true</span>)
+    -&gt;<span class="hljs-title function_ invoke__">setFinder</span>(<span class="hljs-title class_">PhpCsFixer\Finder</span>::<span class="hljs-title function_ invoke__">create</span>()-&gt;<span class="hljs-title function_ invoke__">in</span>([<span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/src&#x27;</span>, <span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/tests&#x27;</span>]));
+</code></pre><pre><code class="hljs language-bash">vendor/bin/php-cs-fixer fix --dry-run --diff   <span class="hljs-comment"># τι θα άλλαζε</span>
+vendor/bin/php-cs-fixer fix                    <span class="hljs-comment"># διόρθωσέ τα</span>
+</code></pre><p>💡 Στο VS Code, η επέκταση «PHP CS Fixer» ή η «Intelephense» μορφοποιεί με κάθε αποθήκευση.</p>
+<p>✅ <strong>Καλή πρακτική:</strong> δεν συζητάμε για στυλ σε code review. Το λύνει το εργαλείο.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/task-tracker</code>:</p>
+<ol>
+<li>Μετακίνησε το <code>Priority</code> στο <code>src/Domain/Priority.php</code> (namespace <code>App\Domain</code>) και το <code>Task</code> στο <code>src/Domain/Task.php</code>. Διόρθωσε τα <code>use</code>.</li>
+<li><code>src/Storage/JsonStorage.php</code> (namespace <code>App\Storage</code>) με μεθόδους <code>save(array $tasks): void</code> και <code>load(): array</code> (JSON σε αρχείο).</li>
+<li>Γράψε <strong>σκόπιμα</strong> άσχημο κώδικα σε ένα αρχείο: tabs, <code>{</code> σε λάθος θέσεις, αχρησιμοποίητα <code>use</code>, χωρίς <code>strict_types</code>.</li>
+<li>Εγκατέστησε το PHP CS Fixer με το config της θεωρίας.</li>
+<li>Τρέξε <code>--dry-run --diff</code> και διάβασε τι θα άλλαζε.</li>
+<li>Τρέξε <code>fix</code> και δες το αποτέλεσμα.</li>
+<li>Πρόσθεσε scripts στο <code>composer.json</code>: <code>&quot;cs&quot;: &quot;php-cs-fixer fix --dry-run --diff&quot;</code> και <code>&quot;cs:fix&quot;: &quot;php-cs-fixer fix&quot;</code>.</li>
+<li><strong>Bonus:</strong> ψάξε στο <a href="https://mlocati.github.io/php-cs-fixer-configurator/">mlocati.github.io/php-cs-fixer-configurator</a> 2 κανόνες που σου αρέσουν και πρόσθεσέ τους.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 3 – Μέρα 2&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week03/day02/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week03/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day03/index.html">Επόμενη →</a></footer>
+</body>
+</html>

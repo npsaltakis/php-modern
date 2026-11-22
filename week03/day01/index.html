@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 3 – Μέρα 1: Composer και autoload PSR-4 📦</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week02/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day02/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 3 – Μέρα 1: Composer και autoload PSR-4 📦</h1>
+<p>Τέλος τα <code>require_once &#39;classes/User.php&#39;;</code>. Το Composer φορτώνει τις κλάσεις μόνο του και διαχειρίζεται τις βιβλιοθήκες.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Τι κάνει το Composer</h3>
+<ol>
+<li><strong>Βιβλιοθήκες</strong> (dependencies) από το <a href="https://packagist.org">packagist.org</a></li>
+<li><strong>Autoloading</strong>: φορτώνει την κλάση τη στιγμή που τη χρησιμοποιείς</li>
+<li><strong>Scripts</strong>: εντολές του project (<code>composer test</code>, <code>composer lint</code>)</li>
+</ol>
+<p>Το Composer υπάρχει ήδη μέσα στο ddev. Από αυτή την εβδομάδα δουλεύουμε <strong>μέσα στο container</strong>:</p>
+<pre><code class="hljs language-bash">ddev ssh                       <span class="hljs-comment"># μπαίνεις στο container (PHP 8.5, composer, node)</span>
+<span class="hljs-built_in">cd</span> projects/task-tracker       <span class="hljs-comment"># ο φάκελος του project</span>
+composer ...                   <span class="hljs-comment"># όλες οι εντολές τρέχουν εδώ κανονικά</span>
+php bin/app.php
+<span class="hljs-built_in">exit</span>                           <span class="hljs-comment"># βγαίνεις</span>
+</code></pre><p>💡 Το <code>ddev composer</code> απ&#39; έξω τρέχει πάντα στη <strong>ρίζα</strong> του repo, όχι στον υποφάκελο. Γι&#39; αυτό προτιμάμε το <code>ddev ssh</code>.</p>
+<h3>2. <code>composer.json</code></h3>
+<pre><code class="hljs language-json"><span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nikos/task-tracker&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;project&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;require&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;php&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&gt;=8.4&quot;</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;require-dev&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;phpunit/phpunit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;^12.0&quot;</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;autoload&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;psr-4&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;App\\&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;src/&quot;</span> <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;autoload-dev&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;psr-4&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;Tests\\&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tests/&quot;</span> <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;scripts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;test&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;phpunit&quot;</span>
+    <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span>
+</code></pre><h3>3. PSR-4: namespace = φάκελος</h3>
+<table>
+<thead>
+<tr>
+<th>Κλάση</th>
+<th>Αρχείο</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>App\Task</code></td>
+<td><code>src/Task.php</code></td>
+</tr>
+<tr>
+<td><code>App\Storage\JsonStorage</code></td>
+<td><code>src/Storage/JsonStorage.php</code></td>
+</tr>
+</tbody></table>
+<p>Κανόνες: <strong>μία κλάση ανά αρχείο</strong>, και το όνομα του αρχείου ίδιο με της κλάσης (και με κεφαλαία-πεζά!).</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">&lt;?php</span>
+<span class="hljs-comment">// bin/app.php</span>
+<span class="hljs-keyword">declare</span>(strict_types=<span class="hljs-number">1</span>);
+
+<span class="hljs-keyword">require</span> <span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/../vendor/autoload.php&#x27;</span>;   <span class="hljs-comment">// το μόνο require που χρειάζεσαι</span>
+
+<span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Task</span>;
+
+<span class="hljs-variable">$task</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Task</span>(<span class="hljs-string">&#x27;Διάβασμα PHP&#x27;</span>);
+</code></pre><h3>4. Εντολές</h3>
+<pre><code class="hljs language-bash">composer init                       <span class="hljs-comment"># νέο composer.json (ερωτήσεις)</span>
+composer require symfony/console    <span class="hljs-comment"># βιβλιοθήκη για την παραγωγή</span>
+composer require --dev phpunit/phpunit   <span class="hljs-comment"># μόνο για development</span>
+composer install                    <span class="hljs-comment"># εγκαθιστά ό,τι λέει το composer.lock</span>
+composer update                     <span class="hljs-comment"># νεότερες εκδόσεις, ενημερώνει το .lock</span>
+composer dump-autoload              <span class="hljs-comment"># μετά από αλλαγή στο &quot;autoload&quot;</span>
+composer outdated                   <span class="hljs-comment"># τι έχει νεότερη έκδοση</span>
+composer audit                      <span class="hljs-comment"># γνωστά κενά ασφαλείας 🔐</span>
+</code></pre><h3>5. <code>composer.lock</code> και <code>vendor/</code></h3>
+<ul>
+<li><code>composer.lock</code>: οι <strong>ακριβείς</strong> εκδόσεις που εγκαταστάθηκαν. ✅ <strong>Ανεβαίνει</strong> στο git (για projects), ώστε όλοι να έχουν ίδιες εκδόσεις.</li>
+<li><code>vendor/</code>: ❌ <strong>δεν</strong> ανεβαίνει. Το ξαναφτιάχνεις με <code>composer install</code>.</li>
+</ul>
+<h3>6. Εκδόσεις (semver)</h3>
+<p><code>^12.0</code> σημαίνει ≥ 12.0 και &lt; 13.0 (χωρίς breaking changes). <code>~12.1</code> σημαίνει ≥ 12.1 και &lt; 13.0. Συνήθως βάζουμε <code>^</code>.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Το project που θα μεγαλώνει όλη την εβδομάδα: <code>projects/task-tracker/</code>.</p>
+<ol>
+<li><code>mkdir -p projects/task-tracker &amp;&amp; cd projects/task-tracker</code></li>
+<li><code>composer init</code> (όνομα <code>&lt;εσύ&gt;/task-tracker</code>, type project, χωρίς dependencies προς το παρόν).</li>
+<li>Πρόσθεσε στο <code>composer.json</code> το <code>autoload</code> PSR-4 <code>App\\</code> → <code>src/</code> και τρέξε <code>composer dump-autoload</code>.</li>
+<li><code>src/Task.php</code>: <code>final class Task</code> (namespace <code>App</code>) με readonly <code>title</code> και <code>createdAt</code> (<code>DateTimeImmutable</code>), και <code>private(set) bool $done</code>.</li>
+<li><code>src/Priority.php</code>: <code>enum Priority: string</code> (low, normal, high). Πρόσθεσέ το στο <code>Task</code>.</li>
+<li><code>bin/app.php</code>: <code>require</code> του autoload, φτιάξε 3 tasks και τύπωσέ τα.</li>
+<li><code>composer require nesbot/carbon</code> και τύπωσε το <code>createdAt</code> με <code>diffForHumans()</code> στα ελληνικά. Κοίτα τι μπήκε στο <code>composer.json</code> και στο <code>composer.lock</code>.</li>
+<li>Τρέξε <code>composer audit</code> και <code>composer outdated</code>.</li>
+<li><strong>Bonus:</strong> πρόσθεσε <code>&quot;scripts&quot;: { &quot;start&quot;: &quot;php bin/app.php&quot; }</code> και τρέξε <code>composer start</code>.</li>
+</ol>
+<p>⚠️ Έλεγξε ότι το <code>vendor/</code> <strong>δεν</strong> εμφανίζεται στο <code>git status</code> (υπάρχει στο <code>.gitignore</code>).</p>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 3 – Μέρα 1&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week03/day01/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week02/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day02/index.html">Επόμενη →</a></footer>
+</body>
+</html>

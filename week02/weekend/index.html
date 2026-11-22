@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 2 – Σαββατοκύριακο: Value objects με όλα τα νέα 💶</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week02/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day01/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 2 – Σαββατοκύριακο: Value objects με όλα τα νέα 💶</h1>
+<p>Μια μικρή «βιβλιοθήκη» με value objects, που χρησιμοποιεί ό,τι έμαθες από την 8.0 μέχρι την 8.5.</p>
+<p><strong>Χρόνος:</strong> 1 ώρα.</p>
+<h2>Η αποστολή: <code>week02/weekend/exercise.php</code></h2>
+<h3>1. <code>enum Currency: string</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>EUR</code>, <code>USD</code>, <code>GBP</code></li>
+<li><input disabled="" type="checkbox"> <code>symbol(): string</code> (€ $ £) με <code>match ($this)</code></li>
+<li><input disabled="" type="checkbox"> <code>decimals(): int</code> (2 για όλα, αλλά από μέθοδο, για μελλοντικά νομίσματα)</li>
+</ul>
+<h3>2. <code>readonly class Money</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>int $amount</code> σε <strong>λεπτά</strong> (ποτέ float για χρήματα!) και <code>Currency $currency</code></li>
+<li><input disabled="" type="checkbox"> Static «κατασκευαστές»: <code>Money::eur(12.50)</code>, <code>Money::fromCents(1250, Currency::EUR)</code></li>
+<li><input disabled="" type="checkbox"> <code>add()</code>, <code>subtract()</code>, <code>multiply(int|float $factor)</code>, με <code>clone</code> with και <code>#[\NoDiscard]</code></li>
+<li><input disabled="" type="checkbox"> Exception αν τα νομίσματα διαφέρουν</li>
+<li><input disabled="" type="checkbox"> <code>equals(Money $other): bool</code></li>
+<li><input disabled="" type="checkbox"> Μέθοδος <code>format(): string</code> → «12,50 €». (Γιατί όχι virtual property με <code>get</code> hook; Δοκίμασέ το: σε <code>readonly class</code> τα hooks απαγορεύονται.)</li>
+</ul>
+<h3>3. <code>final class Email</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>public private(set) string $value</code> με <code>set</code> hook (trim, lowercase, έλεγχος)</li>
+<li><input disabled="" type="checkbox"> Virtual <code>domain</code></li>
+<li><input disabled="" type="checkbox"> <code>#[\SensitiveParameter]</code> εκεί που έχει νόημα;</li>
+</ul>
+<h3>4. <code>Cart</code></h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>public private(set) array $items = []</code></li>
+<li><input disabled="" type="checkbox"> <code>add(string $name, Money $price, int $qty = 1): void</code></li>
+<li><input disabled="" type="checkbox"> <code>total(): Money</code>: με <code>array_reduce</code> ή με <code>|&gt;</code></li>
+<li><input disabled="" type="checkbox"> <code>mostExpensive(): ?array</code> με <code>usort</code> + <code>array_first</code></li>
+<li><input disabled="" type="checkbox"> <code>hasFreeItems(): bool</code> με <code>array_any</code></li>
+</ul>
+<h3>5. Δοκιμή</h3>
+<p>Φτιάξε καλάθι με 3 προϊόντα, τύπωσε το σύνολο, και δοκίμασε όλα τα λάθη: άλλο νόμισμα, άκυρο email, αρνητική ποσότητα.</p>
+<h2>Για σκέψη</h2>
+<ul>
+<li>Γιατί λεπτά (<code>int</code>) και όχι <code>float</code>; Δοκίμασε <code>0.1 + 0.2 == 0.3</code>.</li>
+<li>Πού ήταν πιο βολικό το <code>readonly</code> και πού το <code>private(set)</code>;</li>
+</ul>
+<h2>Κλείσιμο</h2>
+<p>Τσέκαρε το Σ/Κ και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 2 – Σ/Κ&quot;</code>, <code>git push</code>. 🎉 Είσαι ενημερωμένος μέχρι την PHP 8.5!</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week02/weekend/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week02/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/day01/index.html">Επόμενη →</a></footer>
+</body>
+</html>

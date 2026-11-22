@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 5 – Μέρα 2: Ασφάλεια: XSS, CSRF, SQL injection, passwords, sessions 🔐</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week05/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week05/day03/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 5 – Μέρα 2: Ασφάλεια: XSS, CSRF, SQL injection, passwords, sessions 🔐</h1>
+<p>Τα 6 πράγματα που <strong>πρέπει</strong> να κάνεις σωστά σε κάθε PHP εφαρμογή.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. XSS: escaping στην <strong>έξοδο</strong></h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ Αν το title είναι &lt;script&gt;…&lt;/script&gt;, τρέχει στον browser του επισκέπτη</span>
+<span class="hljs-keyword">echo</span> <span class="hljs-string">&quot;&lt;h1&gt;<span class="hljs-subst">{$movie-&gt;title}</span>&lt;/h1&gt;&quot;</span>;
+
+<span class="hljs-comment">// ✅</span>
+<span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">e</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$s</span></span>): <span class="hljs-title">string</span>
+</span>{
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">htmlspecialchars</span>(<span class="hljs-variable">$s</span>, ENT_QUOTES | ENT_SUBSTITUTE, <span class="hljs-string">&#x27;UTF-8&#x27;</span>);
+}
+<span class="hljs-keyword">echo</span> <span class="hljs-string">&#x27;&lt;h1&gt;&#x27;</span> . <span class="hljs-title function_ invoke__">e</span>(<span class="hljs-variable">$movie</span>-&gt;title) . <span class="hljs-string">&#x27;&lt;/h1&gt;&#x27;</span>;
+</code></pre><p>✅ Κανόνας: <strong>escape κατά την εμφάνιση</strong>, όχι κατά την αποθήκευση. Στη βάση κρατάς το πρωτότυπο κείμενο. (Το Twig του Symfony το κάνει αυτόματα.)
+Για URLs: <code>urlencode()</code>. Μέσα σε JS: <code>json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)</code>.</p>
+<h3>2. SQL injection</h3>
+<p>Πάντα prepared statements (χθες). Κανένα string concatenation με δεδομένα του χρήστη.</p>
+<h3>3. Passwords</h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$hash</span> = <span class="hljs-title function_ invoke__">password_hash</span>(<span class="hljs-variable">$password</span>, PASSWORD_DEFAULT);   <span class="hljs-comment">// bcrypt / argon2, με salt αυτόματα</span>
+
+<span class="hljs-keyword">if</span> (<span class="hljs-title function_ invoke__">password_verify</span>(<span class="hljs-variable">$input</span>, <span class="hljs-variable">$user</span>-&gt;passwordHash)) {
+    <span class="hljs-keyword">if</span> (<span class="hljs-title function_ invoke__">password_needs_rehash</span>(<span class="hljs-variable">$user</span>-&gt;passwordHash, PASSWORD_DEFAULT)) {
+        <span class="hljs-comment">// ξαναποθήκευσε με νέο hash</span>
+    }
+}
+</code></pre><p>❌ Ποτέ <code>md5</code>, <code>sha1</code>, ή «δικός μου αλγόριθμος».</p>
+<h3>4. CSRF</h3>
+<p>Μια ξένη σελίδα κάνει τον browser σου να στείλει φόρμα στο site σου (με τα cookies σου!).</p>
+<pre><code class="hljs language-php"><span class="hljs-comment">// Δημιουργία, μία φορά ανά session</span>
+<span class="hljs-variable">$_SESSION</span>[<span class="hljs-string">&#x27;csrf&#x27;</span>] ??= <span class="hljs-title function_ invoke__">bin2hex</span>(<span class="hljs-title function_ invoke__">random_bytes</span>(<span class="hljs-number">32</span>));
+
+<span class="hljs-comment">// Στη φόρμα</span>
+<span class="hljs-keyword">echo</span> <span class="hljs-string">&#x27;&lt;input type=&quot;hidden&quot; name=&quot;_token&quot; value=&quot;&#x27;</span> . <span class="hljs-title function_ invoke__">e</span>(<span class="hljs-variable">$_SESSION</span>[<span class="hljs-string">&#x27;csrf&#x27;</span>]) . <span class="hljs-string">&#x27;&quot;&gt;&#x27;</span>;
+
+<span class="hljs-comment">// Στο POST</span>
+<span class="hljs-keyword">if</span> (!<span class="hljs-title function_ invoke__">hash_equals</span>(<span class="hljs-variable">$_SESSION</span>[<span class="hljs-string">&#x27;csrf&#x27;</span>], <span class="hljs-variable">$_POST</span>[<span class="hljs-string">&#x27;_token&#x27;</span>] ?? <span class="hljs-string">&#x27;&#x27;</span>)) {
+    <span class="hljs-title function_ invoke__">http_response_code</span>(<span class="hljs-number">419</span>);
+    <span class="hljs-keyword">exit</span>(<span class="hljs-string">&#x27;Άκυρο token&#x27;</span>);
+}
+</code></pre><p>Το <code>hash_equals</code> συγκρίνει σε σταθερό χρόνο (προστασία από timing attacks).</p>
+<h3>5. Sessions και cookies</h3>
+<pre><code class="hljs language-php"><span class="hljs-title function_ invoke__">session_start</span>([
+    <span class="hljs-string">&#x27;cookie_httponly&#x27;</span> =&gt; <span class="hljs-literal">true</span>,     <span class="hljs-comment">// η JS δεν τα διαβάζει</span>
+    <span class="hljs-string">&#x27;cookie_secure&#x27;</span> =&gt; <span class="hljs-literal">true</span>,       <span class="hljs-comment">// μόνο μέσω HTTPS</span>
+    <span class="hljs-string">&#x27;cookie_samesite&#x27;</span> =&gt; <span class="hljs-string">&#x27;Lax&#x27;</span>,    <span class="hljs-comment">// βασική προστασία CSRF</span>
+    <span class="hljs-string">&#x27;use_strict_mode&#x27;</span> =&gt; <span class="hljs-literal">true</span>,
+]);
+
+<span class="hljs-comment">// Μετά από login: νέο session id (προστασία από session fixation)</span>
+<span class="hljs-title function_ invoke__">session_regenerate_id</span>(<span class="hljs-literal">true</span>);
+</code></pre><h3>6. Είσοδος: validate νωρίς, τύποι παντού</h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$id</span> = <span class="hljs-title function_ invoke__">filter_input</span>(INPUT_GET, <span class="hljs-string">&#x27;id&#x27;</span>, FILTER_VALIDATE_INT) ?: <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BadRequest</span>();
+<span class="hljs-variable">$email</span> = <span class="hljs-title function_ invoke__">filter_var</span>(<span class="hljs-variable">$input</span>, FILTER_VALIDATE_EMAIL) ?: <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BadRequest</span>();
+</code></pre><p>Και ακόμα:</p>
+<ul>
+<li><strong>Uploads:</strong> έλεγξε τον MIME type με <code>finfo</code>, όχι την κατάληξη, και αποθήκευσέ τα <strong>εκτός</strong> docroot με τυχαίο όνομα</li>
+<li><strong>Μυστικά</strong> σε <code>.env</code>, όχι στο git</li>
+<li><strong>Λάθη:</strong> <code>display_errors=Off</code> στην παραγωγή. Ο χρήστης βλέπει φιλικό μήνυμα, το log βλέπει τις λεπτομέρειες</li>
+<li><code>composer audit</code> τακτικά</li>
+</ul>
+<p>📚 Για παραπάνω: το <strong>OWASP Top 10</strong>.</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/movies-web/</code>:</p>
+<ol>
+<li>Helper <code>e()</code> στο <code>src/functions.php</code> (autoload <code>files</code> στο <code>composer.json</code>).</li>
+<li>Σελίδα <code>public/xss.php</code> που δείχνει <code>$_GET[&#39;q&#39;]</code> <strong>χωρίς</strong> escaping. Δοκίμασε <code>?q=&lt;script&gt;alert(1)&lt;/script&gt;</code>. Μετά πρόσθεσε <code>e()</code>.</li>
+<li>Πίνακας <code>users</code> (id, email UNIQUE, password_hash). <code>bin/create-user.php</code> που κάνει hash.</li>
+<li><code>src/Auth.php</code>: <code>attempt(string $email, string $password): bool</code> με <code>password_verify</code> και <code>session_regenerate_id</code>.</li>
+<li><code>src/Csrf.php</code>: <code>token(): string</code> και <code>validate(?string $token): void</code> (με <code>hash_equals</code>).</li>
+<li><code>public/login.php</code>: φόρμα με CSRF token. Δοκίμασε να στείλεις τη φόρμα χωρίς token, π.χ. αφαιρώντας το πεδίο από τα DevTools.</li>
+<li>Ρύθμισε το <code>session_start()</code> με όλα τα flags.</li>
+<li><strong>Bonus:</strong> μέτρα χρόνο: <code>hrtime(true)</code> γύρω από <code>password_hash</code> με <code>PASSWORD_BCRYPT</code> και <code>[&#39;cost&#39; =&gt; 10]</code> vs <code>12</code>. Γιατί το «αργό» είναι καλό εδώ;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 5 – Μέρα 2&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week05/day02/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week05/day01/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week05/day03/index.html">Επόμενη →</a></footer>
+</body>
+</html>

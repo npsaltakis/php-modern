@@ -1,0 +1,11 @@
+node_modules/
+vendor/
+var/
+.phpunit.cache/
+.php-cs-fixer.cache
+*.log
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
+.scratch/

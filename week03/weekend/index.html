@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 3 – Σαββατοκύριακο: CLI εφαρμογή «Task tracker» ✅</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week03/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day01/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 3 – Σαββατοκύριακο: CLI εφαρμογή «Task tracker» ✅</h1>
+<p>Ενώνεις τα κομμάτια της εβδομάδας σε μια πραγματική εφαρμογή γραμμής εντολών, με το <strong>Symfony Console</strong>: το πρώτο σου άγγιγμα με Symfony.</p>
+<p><strong>Χρόνος:</strong> 1 ώρα.</p>
+<h2>Στήσιμο</h2>
+<pre><code class="hljs language-bash"><span class="hljs-built_in">cd</span> projects/task-tracker
+composer require symfony/console
+</code></pre><h2>Οι εντολές</h2>
+<pre><code class="hljs language-bash">php bin/app.php task:add <span class="hljs-string">&quot;Διάβασμα PHP&quot;</span> --priority=high
+php bin/app.php task:list
+php bin/app.php task:list --pending
+php bin/app.php task:<span class="hljs-keyword">done</span> 2
+</code></pre><h2>Η αποστολή</h2>
+<ul>
+<li><input disabled="" type="checkbox"> <code>src/Command/AddTaskCommand.php</code>: <code>#[AsCommand(name: &#39;task:add&#39;)]</code>, argument <code>title</code>, option <code>--priority</code></li>
+<li><input disabled="" type="checkbox"> <code>ListTasksCommand</code>: πίνακας με <code>$io-&gt;table()</code> (id, τίτλος, προτεραιότητα, ✅/⬜)</li>
+<li><input disabled="" type="checkbox"> <code>CompleteTaskCommand</code>: δέχεται id και δείχνει φιλικό μήνυμα αν δεν υπάρχει (<code>TaskNotFound</code>)</li>
+<li><input disabled="" type="checkbox"> Τα commands δέχονται το <code>TaskService</code> στον <strong>constructor</strong> (DI!)</li>
+<li><input disabled="" type="checkbox"> <code>bin/app.php</code>: composition root + <code>Application</code> + <code>add()</code> για κάθε command</li>
+<li><input disabled="" type="checkbox"> Τα tasks αποθηκεύονται σε <code>var/tasks.json</code> (βάλε το <code>var/</code> στο <code>.gitignore</code>)</li>
+<li><input disabled="" type="checkbox"> <code>Priority</code> από string με <code>Priority::tryFrom()</code> και καθαρό μήνυμα για άκυρη τιμή</li>
+<li><input disabled="" type="checkbox"> <code>composer cs</code> χωρίς λάθη</li>
+</ul>
+<p>Σκελετός ενός command:</p>
+<pre><code class="hljs language-php"><span class="hljs-meta">#[AsCommand</span>(<span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;task:add&#x27;</span>, <span class="hljs-attr">description</span>: <span class="hljs-string">&#x27;Προσθέτει task&#x27;</span>)<span class="hljs-meta">]</span>
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">AddTaskCommand</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">Command</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> TaskService <span class="hljs-variable">$tasks</span></span>)
+    </span>{
+        <span class="hljs-built_in">parent</span>::<span class="hljs-title function_ invoke__">__construct</span>();
+    }
+
+    <span class="hljs-keyword">protected</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">configure</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">addArgument</span>(<span class="hljs-string">&#x27;title&#x27;</span>, <span class="hljs-title class_">InputArgument</span>::<span class="hljs-variable constant_">REQUIRED</span>)
+             -&gt;<span class="hljs-title function_ invoke__">addOption</span>(<span class="hljs-string">&#x27;priority&#x27;</span>, <span class="hljs-string">&#x27;p&#x27;</span>, <span class="hljs-title class_">InputOption</span>::<span class="hljs-variable constant_">VALUE_REQUIRED</span>, <span class="hljs-attr">default</span>: <span class="hljs-string">&#x27;normal&#x27;</span>);
+    }
+
+    <span class="hljs-keyword">protected</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">execute</span>(<span class="hljs-params">InputInterface <span class="hljs-variable">$input</span>, OutputInterface <span class="hljs-variable">$output</span></span>): <span class="hljs-title">int</span>
+    </span>{
+        <span class="hljs-variable">$io</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">SymfonyStyle</span>(<span class="hljs-variable">$input</span>, <span class="hljs-variable">$output</span>);
+        <span class="hljs-comment">// ...</span>
+        <span class="hljs-variable">$io</span>-&gt;<span class="hljs-title function_ invoke__">success</span>(<span class="hljs-string">&#x27;Προστέθηκε!&#x27;</span>);
+        <span class="hljs-keyword">return</span> <span class="hljs-title class_">Command</span>::<span class="hljs-variable constant_">SUCCESS</span>;
+    }
+}
+</code></pre><p>(Εδώ το <code>extends Command</code> είναι σωστό: είναι σημείο επέκτασης που το σχεδίασε το framework γι&#39; αυτό.)</p>
+<h2>Για σκέψη</h2>
+<p>Πόσες κλάσεις άλλαξες για να προσθέσεις CLI; Ιδανικά <strong>καμία</strong> από το <code>Domain/</code> ή το <code>Storage/</code>. Αυτό είναι το κέρδος από τα interfaces και το DI.</p>
+<h2>Κλείσιμο</h2>
+<p>Τσέκαρε το Σ/Κ και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 3 – Σ/Κ: Task tracker&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week03/weekend/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week03/day05/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week04/day01/index.html">Επόμενη →</a></footer>
+</body>
+</html>

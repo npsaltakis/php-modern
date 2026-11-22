@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 2 – Μέρα 3: PHP 8.4: property hooks, asymmetric visibility 🪝</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week02/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/day04/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 2 – Μέρα 3: PHP 8.4: property hooks, asymmetric visibility 🪝</h1>
+<p>Η μεγαλύτερη αλλαγή στις κλάσεις μετά την 8.0: <strong>τέλος στους getters / setters που απλώς περνάνε την τιμή</strong>.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Το πρόβλημα</h3>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">User</span>
+</span>{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$email</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">getEmail</span>(<span class="hljs-params"></span>): <span class="hljs-title">string</span> </span>{ <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;email; }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">setEmail</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$email</span></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;email = <span class="hljs-title function_ invoke__">strtolower</span>(<span class="hljs-title function_ invoke__">trim</span>(<span class="hljs-variable">$email</span>));
+    }
+}
+</code></pre><p>Γράφεις πολύ κώδικα, και κάθε χρήση είναι <code>$u-&gt;getEmail()</code> αντί για <code>$u-&gt;email</code>.</p>
+<h3>2. 🆕 Property hooks: <code>set</code></h3>
+<p>Λογική <strong>πάνω στο property</strong>:</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">User</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$email</span> {
+        <span class="hljs-title function_ invoke__">set</span>(<span class="hljs-keyword">string</span> <span class="hljs-variable">$value</span>) {
+            <span class="hljs-keyword">if</span> (!<span class="hljs-title function_ invoke__">filter_var</span>(<span class="hljs-variable">$value</span>, FILTER_VALIDATE_EMAIL)) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-built_in">InvalidArgumentException</span>(<span class="hljs-string">&#x27;Άκυρο email&#x27;</span>);
+            }
+            <span class="hljs-variable language_">$this</span>-&gt;email = <span class="hljs-title function_ invoke__">strtolower</span>(<span class="hljs-title function_ invoke__">trim</span>(<span class="hljs-variable">$value</span>));
+        }
+    }
+}
+
+<span class="hljs-variable">$u</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">User</span>();
+<span class="hljs-variable">$u</span>-&gt;email = <span class="hljs-string">&#x27;  Nikos@Example.com &#x27;</span>;
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$u</span>-&gt;email;   <span class="hljs-comment">// nikos@example.com</span>
+</code></pre><h3>3. 🆕 <code>get</code> hook και virtual properties</h3>
+<p>Property που <strong>υπολογίζεται</strong> και δεν αποθηκεύεται:</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$first</span>,
+        <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$last</span>,
+    </span>) </span>{}
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$fullName</span> {
+        get =&gt; <span class="hljs-string">&quot;<span class="hljs-subst">{$this-&gt;first}</span> <span class="hljs-subst">{$this-&gt;last}</span>&quot;</span>;
+    }
+}
+
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$person</span>-&gt;fullName;
+</code></pre><p>Ένα property με μόνο <code>get</code> (που δεν χρησιμοποιεί το <code>$this-&gt;fullName</code>) είναι <strong>virtual</strong>: δεν πιάνει μνήμη και δεν γράφεται.</p>
+<p>Τα hooks μπαίνουν και σε <strong>interfaces</strong>:</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">HasName</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">string</span> <span class="hljs-variable">$name</span> { get; }
+}
+</code></pre><h3>4. 🆕 Asymmetric visibility</h3>
+<p>Διαφορετική ορατότητα για <strong>διάβασμα</strong> και για <strong>γράψιμο</strong>:</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Counter</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">private</span>(set) <span class="hljs-keyword">int</span> <span class="hljs-variable">$count</span> = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">increment</span>(<span class="hljs-params"></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable language_">$this</span>-&gt;count++;   <span class="hljs-comment">// ✅ μέσα στην κλάση</span>
+    }
+}
+
+<span class="hljs-variable">$c</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Counter</span>();
+<span class="hljs-keyword">echo</span> <span class="hljs-variable">$c</span>-&gt;count;   <span class="hljs-comment">// ✅ διαβάζεται απ&#x27; έξω</span>
+<span class="hljs-variable">$c</span>-&gt;count = <span class="hljs-number">10</span>;   <span class="hljs-comment">// ❌ Error: Cannot modify private(set) property</span>
+</code></pre><p>Με promotion:</p>
+<pre><code class="hljs language-php"><span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">private</span>(<span class="hljs-params">set</span>) <span class="hljs-keyword">string</span> <span class="hljs-variable">$id</span>,
+</span>) </span>{}
+</code></pre><p><code>readonly</code> ή <code>private(set)</code>; Το <code>readonly</code> γράφεται <strong>μία φορά</strong>. Το <code>private(set)</code> αλλάζει όσες φορές θες, αλλά μόνο από μέσα. (<code>protected(set)</code>: και από τις υποκλάσεις.)</p>
+<p>⚠️ <strong>Hooks και <code>readonly</code> δεν συνδυάζονται:</strong> <code>Fatal error: Hooked properties cannot be readonly</code>. Σε <code>readonly class</code> δεν μπαίνει ούτε virtual property. Εκεί χρησιμοποιείς απλή μέθοδο, π.χ. <code>format()</code>.</p>
+<h3>5. Πότε τι</h3>
+<table>
+<thead>
+<tr>
+<th>Θέλω</th>
+<th>Χρησιμοποιώ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ποτέ αλλαγή μετά τη δημιουργία</td>
+<td><code>public readonly</code></td>
+</tr>
+<tr>
+<td>Αλλάζει μόνο από μέσα</td>
+<td><code>public private(set)</code></td>
+</tr>
+<tr>
+<td>Έλεγχος / μετατροπή στο γράψιμο</td>
+<td><code>set</code> hook</td>
+</tr>
+<tr>
+<td>Υπολογισμένη τιμή</td>
+<td><code>get</code> hook (virtual)</td>
+</tr>
+</tbody></table>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>week02/day03/exercise.php</code>:</p>
+<ol>
+<li>Κλάση <code>Product</code> με <code>public string $name</code> και <code>set</code> hook που κάνει <code>trim</code> και <code>ucfirst</code>, και πετάει exception αν μείνει κενό.</li>
+<li><code>public float $price</code> με <code>set</code> hook: όχι αρνητικό, στρογγυλεμένο σε 2 δεκαδικά.</li>
+<li>Virtual <code>public float $priceWithVat { get =&gt; ... }</code> (ΦΠΑ 24%).</li>
+<li>Virtual <code>public string $label</code> που επιστρέφει «Όνομα — 12,40 €» (με <code>number_format($x, 2, &#39;,&#39;, &#39;.&#39;)</code>).</li>
+<li>Κλάση <code>BankAccount</code> με <code>public private(set) float $balance = 0</code> και μεθόδους <code>deposit()</code> / <code>withdraw()</code> με ελέγχους. Δοκίμασε <code>$acc-&gt;balance = 1000000</code> απ&#39; έξω.</li>
+<li>Interface <code>HasLabel</code> με <code>public string $label { get; }</code>, και κάνε το <code>Product</code> να το υλοποιεί.</li>
+<li>Σύγκρινε: γράψε την ίδια <code>Product</code> «παλιά», με getters / setters. Πόσες γραμμές γλίτωσες;</li>
+<li><strong>Bonus:</strong> <code>public private(set) array $tags = []</code> με μέθοδο <code>addTag()</code>. Τι γίνεται αν απ&#39; έξω γράψεις <code>$p-&gt;tags[] = &#39;x&#39;</code>;</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 2 – Μέρα 3&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week02/day03/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week02/day02/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week02/day04/index.html">Επόμενη →</a></footer>
+</body>
+</html>

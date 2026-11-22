@@ -1,0 +1,317 @@
+// Φτιάχνει HTML σελίδες από τα .md, για να ανοίγουν στον browser.
+//   index.html                 ← από το PROGRAM.md (με την πρόοδο)
+//   weekXX/dayYY/index.html    ← από το README.md κάθε μέρας
+// Τρέξιμο: npm run site
+import { readFile, writeFile, readdir, copyFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Marked } from "marked";
+import { markedHighlight } from "marked-highlight";
+import hljs from "highlight.js";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const marked = new Marked(
+  markedHighlight({
+    emptyLangClass: "hljs",
+    langPrefix: "hljs language-",
+    highlight(code, lang) {
+      const language = hljs.getLanguage(lang) ? lang : "plaintext";
+      return hljs.highlight(code, { language }).value;
+    },
+  }),
+  { gfm: true }
+);
+
+// Σύνδεσμοι .md → .html, φάκελοι μέρας → index.html
+const fixLinks = (html) =>
+  html.replace(/href="([^"#:]+?)"/g, (match, href) => {
+    if (href.endsWith("README.md")) return `href="${href.replace(/README\.md$/, "index.html")}"`;
+    if (href.endsWith("PROGRAM.md")) return `href="${href.replace(/PROGRAM\.md$/, "index.html")}"`;
+    if (/(^|\/)(week\d\d\/(day\d\d|weekend))\/?$/.test(href)) return `href="${href.replace(/\/?$/, "/index.html")}"`;
+    return match;
+  });
+
+// Checkbox «ολοκληρώθηκε» για ένα μάθημα (το χειρίζεται το tools/progress.js)
+const doneBox = (md, done, text = "") =>
+  `<label class="done-box${done ? " is-done" : ""}" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="${md}"${done ? " checked" : ""}>${text}</label>`;
+
+const page = ({ title, body, nav, rootRel, box }) => `<!doctype html>
+<html lang="el" data-root="${rootRel}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<link rel="stylesheet" href="${rootRel}tools/site.css">
+<script src="${rootRel}tools/theme.js"></script>
+<script src="${rootRel}tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top">${nav}</header>
+<main>${body}<div class="lesson-done">${box}</div></main>
+<footer class="bottom">${nav}</footer>
+</body>
+</html>
+`;
+
+const titleOf = (md) => (md.match(/^#\s+(.+)$/m)?.[1] ?? "Μάθημα").replace(/`/g, "");
+
+// Χρώματα για τον κώδικα (αντίγραφο, ώστε οι σελίδες να δουλεύουν και χωρίς npm install)
+await copyFile(path.join(root, "node_modules/highlight.js/styles/github-dark.css"), path.join(root, "tools/hljs.css"));
+
+// ───────────── Το PROGRAM.md: εβδομάδες, μέρες και τι έχει τσεκαριστεί ─────────────
+const program = await readFile(path.join(root, "PROGRAM.md"), "utf8");
+
+const weeks = [];
+for (const line of program.split(/\r?\n/)) {
+  const w = line.match(/^## Εβδ\. (\d+): (.+)$/);
+  if (w) {
+    weeks.push({ n: Number(w[1]), title: w[2].trim(), items: [] });
+    continue;
+  }
+  const it = line.match(/^- \[([ xX])\] \[(.+)\]\(([^)]+)\)\s*$/);
+  if (it && weeks.length) {
+    const href = it[3].replace(/README\.md$/, "index.html");
+    weeks.at(-1).items.push({ done: it[1] !== " ", label: it[2], md: it[3], href, exists: existsSync(path.join(root, it[3])) });
+  }
+}
+const doneByMd = new Map(weeks.flatMap((w) => w.items.map((i) => [i.md, i.done])));
+
+// Όλες οι μέρες με τη σειρά
+const days = [];
+for (const week of (await readdir(root)).filter((d) => /^week\d\d$/.test(d)).sort()) {
+  const subs = (await readdir(path.join(root, week))).filter((d) => /^(day\d\d|weekend)$/.test(d)).sort();
+  for (const sub of subs) {
+    const md = path.join(root, week, sub, "README.md");
+    if (existsSync(md)) days.push({ dir: `${week}/${sub}`, md });
+  }
+}
+
+let count = 0;
+for (const [i, day] of days.entries()) {
+  const text = await readFile(day.md, "utf8");
+  const prev = days[i - 1];
+  const next = days[i + 1];
+  const rootRel = "../../";
+  const nav = [
+    prev ? `<a href="${rootRel}${prev.dir}/index.html">← Προηγούμενη</a>` : `<span></span>`,
+    `<span class="nav-mid"><a href="${rootRel}index.html">📋 Πρόγραμμα</a> · <a href="${rootRel}glossary.html">📖 Λεξικό</a></span>`,
+    next ? `<a href="${rootRel}${next.dir}/index.html">Επόμενη →</a>` : `<span></span>`,
+  ].join("");
+  const body = fixLinks(await marked.parse(text));
+  const mdRel = `${day.dir}/README.md`;
+  const isDone = doneByMd.get(mdRel) ?? false;
+  const box = doneByMd.has(mdRel) ? doneBox(mdRel, isDone, isDone ? " Ολοκληρώθηκε ✅" : " Το ολοκλήρωσα") : "";
+  await writeFile(path.join(root, day.dir, "index.html"), page({ title: titleOf(text), body, nav, rootRel, box }));
+  count++;
+}
+
+// ───────────── Αρχική: dashboard με την πορεία ─────────────
+const all = weeks.flatMap((w) => w.items.map((i) => ({ ...i, week: w.n })));
+const done = all.filter((i) => i.done).length;
+const total = all.length;
+const pct = total ? Math.round((done / total) * 100) : 0;
+const next = all.find((i) => !i.done);
+const currentWeek = next?.week ?? weeks.at(-1)?.n ?? 1;
+const doneWeeks = weeks.filter((w) => w.items.length && w.items.every((i) => i.done)).length;
+
+// Φάσεις του προγράμματος
+const phases = [
+  { name: "PHP 8.0 – 8.1", from: 1, to: 1, icon: "🐘" },
+  { name: "PHP 8.2 – 8.5", from: 2, to: 2, icon: "✨" },
+  { name: "Composer, PSR, δομή", from: 3, to: 3, icon: "📦" },
+  { name: "Καλές πρακτικές & tests", from: 4, to: 4, icon: "🧪" },
+  { name: "Web, βάση, ασφάλεια", from: 5, to: 5, icon: "🔐" },
+  { name: "Symfony", from: 6, to: 6, icon: "🎼" },
+];
+const inRange = (p) => all.filter((i) => i.week >= p.from && i.week <= p.to);
+
+// Εκτίμηση τέλους: 6 μαθήματα την εβδομάδα
+const weeksLeft = Math.ceil((total - done) / 6);
+const finish = new Date(Date.now() + weeksLeft * 7 * 24 * 3600 * 1000);
+const fmtDate = (d) => d.toLocaleDateString("el-GR", { day: "numeric", month: "long", year: "numeric" });
+
+const inline = (s) => marked.parseInline(s);
+const R = 54;
+const C = 2 * Math.PI * R;
+const ring = `<svg class="ring" viewBox="0 0 120 120" aria-label="${pct}%">
+  <circle cx="60" cy="60" r="${R}" class="ring-bg"/>
+  <circle cx="60" cy="60" r="${R}" class="ring-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/>
+  <text x="60" y="58" class="ring-pct">${pct}%</text>
+  <text x="60" y="78" class="ring-sub">${done} / ${total}</text>
+</svg>`;
+
+const hero = next
+  ? `<section class="hero">
+  ${ring}
+  <div class="hero-text">
+    <div class="eyebrow">Είσαι εδώ · Εβδομάδα ${next.week} από ${weeks.length}</div>
+    <h2>${inline(next.label)}</h2>
+    <p class="muted">${inline(weeks.find((w) => w.n === next.week).title)}</p>
+    ${next.exists ? `<a class="btn" href="${next.href}">▶ Συνέχισε το μάθημα</a>` : `<span class="btn disabled">Το μάθημα γράφεται…</span>`}
+  </div>
+</section>`
+  : `<section class="hero">${ring}<div class="hero-text"><h2>🎉 Τελείωσες όλο το πρόγραμμα!</h2></div></section>`;
+
+const stats = `<section class="stats">
+  <div class="stat"><b>${done}</b><span>μαθήματα έγιναν</span></div>
+  <div class="stat"><b>${total - done}</b><span>μένουν</span></div>
+  <div class="stat"><b>${doneWeeks}<small>/${weeks.length}</small></b><span>εβδομάδες ολοκληρώθηκαν</span></div>
+  <div class="stat"><b>${done === total ? "✓" : fmtDate(finish)}</b><span>εκτίμηση τέλους (6 μαθήματα/εβδ.)</span></div>
+</section>`;
+
+const timeline = `<section>
+  <h2 class="section-title">Η διαδρομή</h2>
+  <div class="phases">
+    ${phases
+      .map((p) => {
+        const items = inRange(p);
+        const d = items.filter((i) => i.done).length;
+        const ppct = items.length ? Math.round((d / items.length) * 100) : 0;
+        const state = ppct === 100 ? "done" : currentWeek >= p.from && currentWeek <= p.to ? "current" : "";
+        return `<div class="phase ${state}">
+      <div class="phase-icon">${p.icon}</div>
+      <div class="phase-body">
+        <div class="phase-name">${p.name}</div>
+        <div class="phase-weeks">Εβδ. ${p.from === p.to ? p.from : `${p.from}–${p.to}`}</div>
+        <div class="mini-bar"><div style="width:${ppct}%"></div></div>
+      </div>
+    </div>`;
+      })
+      .join("\n")}
+  </div>
+</section>`;
+
+const weekCard = (w) => {
+  const d = w.items.filter((i) => i.done).length;
+  const wpct = w.items.length ? Math.round((d / w.items.length) * 100) : 0;
+  const state = wpct === 100 ? "done" : w.n === currentWeek ? "current" : "";
+  const dots = w.items.map((i) => `<span class="dot ${i.done ? "on" : next && i.href === next.href ? "now" : ""}"></span>`).join("");
+  const list = w.items
+    .map((i) => {
+      const cls = i.done ? "done" : next && i.href === next.href ? "now" : "";
+      const mark = doneBox(i.md, i.done) + (cls === "now" ? " ▶️" : "");
+      const label = inline(i.label);
+      return `<li class="${cls}">${mark} ${i.exists ? `<a href="${i.href}">${label}</a>` : `<span class="muted">${label}</span>`}</li>`;
+    })
+    .join("");
+  return `<details class="week ${state}"${w.n === currentWeek ? " open" : ""}>
+  <summary>
+    <span class="week-n">${w.n}</span>
+    <span class="week-title">${inline(w.title)}</span>
+    <span class="dots">${dots}</span>
+  </summary>
+  <ul>${list}</ul>
+</details>`;
+};
+
+const weeksHtml = `<section>
+  <h2 class="section-title">Οι εβδομάδες</h2>
+  <div class="weeks">${weeks.map(weekCard).join("\n")}</div>
+</section>`;
+
+const dashboard = `<!doctype html>
+<html lang="el" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Σύγχρονη PHP · Η πορεία μου</title>
+<link rel="stylesheet" href="tools/site.css">
+<script src="tools/theme.js"></script>
+<link rel="stylesheet" href="tools/dashboard.css">
+<script src="tools/progress.js" defer></script>
+</head>
+<body class="dash">
+<header class="dash-head">
+  <h1>🐘 Σύγχρονη PHP · Η πορεία μου</h1>
+  <p class="muted">1 ώρα τη μέρα · ${weeks.length} εβδομάδες · ενημερώθηκε ${fmtDate(new Date())} · <a href="glossary.html">📖 Λεξικό όρων</a></p>
+</header>
+${hero}
+${stats}
+${timeline}
+${weeksHtml}
+<footer class="dash-foot muted">Τσέκαρε τα κουτάκια μέσω ddev (<code>https://php-modern.ddev.site</code>). Χωρίς ddev: άλλαξε το <code>[ ]</code> σε <code>[x]</code> στο <code>PROGRAM.md</code> και τρέξε <code>npm run site</code>.</footer>
+</body>
+</html>
+`;
+await writeFile(path.join(root, "index.html"), dashboard);
+
+// ───────────── Λεξικό: glossary.html από το GLOSSARY.md, με αναζήτηση ─────────────
+const glossaryMd = await readFile(path.join(root, "GLOSSARY.md"), "utf8");
+const cats = [];
+let term = null;
+for (const line of glossaryMd.split(/\r?\n/)) {
+  const c = line.match(/^## (.+)$/);
+  const t = line.match(/^### (.+)$/);
+  if (c) { cats.push({ name: c[1].trim(), terms: [] }); term = null; continue; }
+  if (t && cats.length) { term = { name: t[1].trim(), body: [] }; cats.at(-1).terms.push(term); continue; }
+  if (term) term.body.push(line);
+}
+const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const slug = (s) => norm(s).replace(/[^a-z0-9Ͱ-Ͽ]+/g, "-").replace(/^-|-$/g, "");
+const termCount = cats.reduce((n, c) => n + c.terms.length, 0);
+
+const catHtml = [];
+for (const c of cats) {
+  const cards = [];
+  for (const t of c.terms) {
+    const bodyMd = t.body.join("\n").trim();
+    const body = fixLinks(await marked.parse(bodyMd));
+    const search = norm(`${t.name} ${bodyMd}`).replace(/"/g, "");
+    cards.push(`<article class="term" id="${slug(t.name)}" data-search="${search}"><h3>${inline(t.name)}</h3>${body}</article>`);
+  }
+  catHtml.push(`<section class="cat" id="${slug(c.name)}"><h2>${c.name}</h2>${cards.join("\n")}</section>`);
+}
+
+const glossary = `<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Λεξικό όρων · PHP</title>
+<link rel="stylesheet" href="tools/site.css">
+<script src="tools/theme.js"></script>
+<link rel="stylesheet" href="tools/glossary.css">
+</head>
+<body>
+<header class="top"><a href="index.html">← Πρόγραμμα</a><span>📖 Λεξικό</span><span></span></header>
+<main class="glossary">
+  <h1>📖 Λεξικό όρων</h1>
+  <input id="q" type="search" placeholder="Αναζήτηση… (π.χ. match, readonly, enum, SOLID)" autofocus autocomplete="off">
+  <nav class="chips">${cats.map((c) => `<a href="#${slug(c.name)}">${c.name}</a>`).join("")}</nav>
+  <p id="count" class="muted">${termCount} όροι</p>
+  ${catHtml.join("\n")}
+  <p id="empty" class="muted" hidden>Δεν βρέθηκε τίποτα. Ρώτα με και το προσθέτουμε!</p>
+</main>
+<script>
+const norm = (s) => s.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+const q = document.getElementById("q");
+const terms = [...document.querySelectorAll(".term")];
+const filter = () => {
+  const words = norm(q.value.trim()).split(/\\s+/).filter(Boolean);
+  let shown = 0;
+  for (const t of terms) {
+    const ok = words.every((w) => t.dataset.search.includes(w));
+    t.hidden = !ok;
+    if (ok) shown++;
+  }
+  for (const s of document.querySelectorAll(".cat")) s.hidden = !s.querySelector(".term:not([hidden])");
+  document.getElementById("count").textContent = words.length ? shown + " από ${termCount} όρους" : "${termCount} όροι";
+  document.getElementById("empty").hidden = shown > 0;
+  history.replaceState(null, "", q.value ? "#q=" + encodeURIComponent(q.value) : location.pathname);
+};
+q.addEventListener("input", filter);
+if (location.hash.startsWith("#q=")) { q.value = decodeURIComponent(location.hash.slice(3)); filter(); }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+  if (e.key === "Escape") { q.value = ""; filter(); }
+});
+</script>
+</body>
+</html>
+`;
+await writeFile(path.join(root, "glossary.html"), glossary);
+
+console.log(`📖 Λεξικό: ${termCount} όροι`);
+console.log(`✅ ${count} μαθήματα + dashboard (πρόοδος ${done}/${total}, επόμενο: ${next?.label ?? "—"})`);

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 5 – Μέρα 1: PDO σωστά και το Repository pattern 🗄️</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week04/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week05/day02/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 5 – Μέρα 1: PDO σωστά και το Repository pattern 🗄️</h1>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Η βάση στο ddev</h3>
+<p>Το ddev έχει ήδη MariaDB: host <code>db</code>, χρήστης / κωδικός / βάση όλα <code>db</code>.</p>
+<pre><code class="hljs language-bash">ddev mysql          <span class="hljs-comment"># κονσόλα SQL</span>
+ddev describe       <span class="hljs-comment"># στοιχεία σύνδεσης</span>
+</code></pre><p>(Θες γραφικό; <code>ddev phpmyadmin</code> ή ένας client όπως το HeidiSQL με τα στοιχεία του <code>ddev describe</code>.)</p>
+<h3>2. Σύνδεση με τις σωστές ρυθμίσεις</h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$pdo</span> = <span class="hljs-keyword">new</span> <span class="hljs-title function_ invoke__">PDO</span>(<span class="hljs-string">&#x27;mysql:host=db;dbname=db;charset=utf8mb4&#x27;</span>, <span class="hljs-string">&#x27;db&#x27;</span>, <span class="hljs-string">&#x27;db&#x27;</span>, [
+    PDO::<span class="hljs-variable constant_">ATTR_ERRMODE</span> =&gt; PDO::<span class="hljs-variable constant_">ERRMODE_EXCEPTION</span>,            <span class="hljs-comment">// λάθη = exceptions</span>
+    PDO::<span class="hljs-variable constant_">ATTR_DEFAULT_FETCH_MODE</span> =&gt; PDO::<span class="hljs-variable constant_">FETCH_ASSOC</span>,
+    PDO::<span class="hljs-variable constant_">ATTR_EMULATE_PREPARES</span> =&gt; <span class="hljs-literal">false</span>,                    <span class="hljs-comment">// πραγματικά prepared statements</span>
+]);
+</code></pre><p>🆕 8.4: driver-specific κλάσεις, π.χ. <code>Pdo\Mysql</code>, <code>Pdo\Sqlite</code> (με <code>PDO::connect()</code>).</p>
+<h3>3. ✅ Πάντα prepared statements</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// ❌ SQL injection: $id = &quot;1 OR 1=1&quot;</span>
+<span class="hljs-variable">$pdo</span>-&gt;<span class="hljs-title function_ invoke__">query</span>(<span class="hljs-string">&quot;SELECT * FROM movies WHERE id = <span class="hljs-subst">$id</span>&quot;</span>);
+
+<span class="hljs-comment">// ✅</span>
+<span class="hljs-variable">$stmt</span> = <span class="hljs-variable">$pdo</span>-&gt;<span class="hljs-title function_ invoke__">prepare</span>(<span class="hljs-string">&#x27;SELECT * FROM movies WHERE id = :id&#x27;</span>);
+<span class="hljs-variable">$stmt</span>-&gt;<span class="hljs-title function_ invoke__">execute</span>([<span class="hljs-string">&#x27;id&#x27;</span> =&gt; <span class="hljs-variable">$id</span>]);
+<span class="hljs-variable">$movie</span> = <span class="hljs-variable">$stmt</span>-&gt;<span class="hljs-title function_ invoke__">fetch</span>();   <span class="hljs-comment">// array ή false</span>
+</code></pre><p>⚠️ Ονόματα <strong>πινάκων και στηλών</strong> δεν γίνονται παράμετροι. Αν έρχονται από τον χρήστη (π.χ. ταξινόμηση), έλεγξέ τα με λίστα επιτρεπτών τιμών (<code>match</code> ή enum).</p>
+<h3>4. Transactions</h3>
+<pre><code class="hljs language-php"><span class="hljs-variable">$pdo</span>-&gt;<span class="hljs-title function_ invoke__">beginTransaction</span>();
+<span class="hljs-keyword">try</span> {
+    <span class="hljs-variable">$pdo</span>-&gt;<span class="hljs-title function_ invoke__">prepare</span>(<span class="hljs-string">&#x27;UPDATE accounts SET balance = balance - ? WHERE id = ?&#x27;</span>)-&gt;<span class="hljs-title function_ invoke__">execute</span>([<span class="hljs-variable">$amount</span>, <span class="hljs-variable">$from</span>]);
+    <span class="hljs-variable">$pdo</span>-&gt;<span class="hljs-title function_ invoke__">prepare</span>(<span class="hljs-string">&#x27;UPDATE accounts SET balance = balance + ? WHERE id = ?&#x27;</span>)-&gt;<span class="hljs-title function_ invoke__">execute</span>([<span class="hljs-variable">$amount</span>, <span class="hljs-variable">$to</span>]);
+    <span class="hljs-variable">$pdo</span>-&gt;<span class="hljs-title function_ invoke__">commit</span>();
+} <span class="hljs-keyword">catch</span> (\<span class="hljs-built_in">Throwable</span> <span class="hljs-variable">$e</span>) {
+    <span class="hljs-variable">$pdo</span>-&gt;<span class="hljs-title function_ invoke__">rollBack</span>();
+    <span class="hljs-keyword">throw</span> <span class="hljs-variable">$e</span>;
+}
+</code></pre><h3>5. Repository pattern</h3>
+<p>Η λογική δεν ξέρει από SQL. Ζητάει objects από ένα «αποθετήριο»:</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">MovieRepository</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">get</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">Movie</span></span>;           <span class="hljs-comment">// πετάει MovieNotFound</span>
+    <span class="hljs-comment">/** <span class="hljs-doctag">@return</span> list&lt;Movie&gt; */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">findByGenre</span>(<span class="hljs-params">Genre <span class="hljs-variable">$genre</span></span>): <span class="hljs-title">array</span></span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">save</span>(<span class="hljs-params">Movie <span class="hljs-variable">$movie</span></span>): <span class="hljs-title">void</span></span>;
+}
+
+<span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PdoMovieRepository</span> <span class="hljs-keyword">implements</span> <span class="hljs-title">MovieRepository</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> PDO <span class="hljs-variable">$pdo</span></span>) </span>{}
+
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">get</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">Movie</span>
+    </span>{
+        <span class="hljs-variable">$stmt</span> = <span class="hljs-variable language_">$this</span>-&gt;pdo-&gt;<span class="hljs-title function_ invoke__">prepare</span>(<span class="hljs-string">&#x27;SELECT * FROM movies WHERE id = ?&#x27;</span>);
+        <span class="hljs-variable">$stmt</span>-&gt;<span class="hljs-title function_ invoke__">execute</span>([<span class="hljs-variable">$id</span>]);
+        <span class="hljs-variable">$row</span> = <span class="hljs-variable">$stmt</span>-&gt;<span class="hljs-title function_ invoke__">fetch</span>() ?: <span class="hljs-keyword">throw</span> <span class="hljs-title class_">MovieNotFound</span>::<span class="hljs-title function_ invoke__">withId</span>(<span class="hljs-variable">$id</span>);
+
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">$this</span>-&gt;<span class="hljs-title function_ invoke__">hydrate</span>(<span class="hljs-variable">$row</span>);
+    }
+
+    <span class="hljs-comment">/** <span class="hljs-doctag">@param</span> array&lt;string, mixed&gt; $row */</span>
+    <span class="hljs-keyword">private</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">hydrate</span>(<span class="hljs-params"><span class="hljs-keyword">array</span> <span class="hljs-variable">$row</span></span>): <span class="hljs-title">Movie</span>
+    </span>{
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Movie</span>(
+            id: (<span class="hljs-keyword">int</span>) <span class="hljs-variable">$row</span>[<span class="hljs-string">&#x27;id&#x27;</span>],
+            title: <span class="hljs-variable">$row</span>[<span class="hljs-string">&#x27;title&#x27;</span>],
+            year: (<span class="hljs-keyword">int</span>) <span class="hljs-variable">$row</span>[<span class="hljs-string">&#x27;year&#x27;</span>],
+            genre: <span class="hljs-title class_">Genre</span>::<span class="hljs-keyword">from</span>(<span class="hljs-variable">$row</span>[<span class="hljs-string">&#x27;genre&#x27;</span>]),
+        );
+    }
+}
+</code></pre><p>Είναι το <strong>D</strong> του SOLID στην πράξη. Στα tests χρησιμοποιείς <code>InMemoryMovieRepository</code>.</p>
+<h3>6. Migrations</h3>
+<p>Οι αλλαγές στη βάση γράφονται σε <strong>αρχεία SQL με σειρά</strong> (<code>001_create_movies.sql</code>, <code>002_add_rating.sql</code>) που μπαίνουν στο git. Ποτέ «το άλλαξα με το χέρι στον server». (Στο Symfony το κάνει το Doctrine Migrations, εβδ. 6.)</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/movies-web/</code> (το project της εβδομάδας):</p>
+<ol>
+<li><code>composer init</code> με autoload <code>App\</code> → <code>src/</code>.</li>
+<li><code>migrations/001_create_movies.sql</code>: πίνακας <code>movies</code> (id, title, year, genre, rating DECIMAL(3,1), created_at). Τρέξ&#39; το με <code>ddev mysql &lt; projects/movies-web/migrations/001_create_movies.sql</code> (από τη ρίζα του repo, εκτός ssh).</li>
+<li><code>src/Database.php</code>: static factory <code>Database::connect(): PDO</code> με τις σωστές ρυθμίσεις.</li>
+<li><code>src/Movie.php</code> (readonly) και <code>src/Genre.php</code> (enum).</li>
+<li><code>MovieRepository</code> interface και <code>PdoMovieRepository</code> με <code>get</code>, <code>all</code>, <code>findByGenre</code>, <code>save</code> (INSERT ή UPDATE ανάλογα με το id).</li>
+<li><code>bin/seed.php</code>: βάζει 6 ταινίες μέσω του repository.</li>
+<li>Δοκίμασε SQL injection σε μια <strong>σκόπιμα λάθος</strong> μέθοδο με <code>query(&quot;... $id&quot;)</code> και <code>$id = &quot;0 OR 1=1&quot;</code>. Μετά σβήσ&#39; τη!</li>
+<li><strong>Bonus:</strong> μέθοδος <code>transferRating()</code> ή οτιδήποτε με 2 UPDATE σε transaction. Πέτα exception στη μέση και επιβεβαίωσε ότι έγινε rollback.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 5 – Μέρα 1&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week05/day01/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week04/weekend/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week05/day02/index.html">Επόμενη →</a></footer>
+</body>
+</html>

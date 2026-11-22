@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="el" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Εβδ. 3 – Μέρα 5: Dependency injection και container 💉</title>
+<link rel="stylesheet" href="../../tools/site.css">
+<script src="../../tools/theme.js"></script>
+<script src="../../tools/progress.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="../../week03/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/weekend/index.html">Επόμενη →</a></header>
+<main><h1>Εβδ. 3 – Μέρα 5: Dependency injection και container 💉</h1>
+<p>Η ιδέα πίσω από όλα τα σύγχρονα frameworks. Αν την καταλάβεις, το Symfony γίνεται πολύ πιο απλό.</p>
+<p><strong>Χρόνος:</strong> Θεωρία 20&#39; · Άσκηση 40&#39;</p>
+<h2>Θεωρία (20&#39;)</h2>
+<h3>1. Το πρόβλημα: η κλάση φτιάχνει μόνη της ό,τι χρειάζεται</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">TaskService</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">complete</span>(<span class="hljs-params"><span class="hljs-keyword">int</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">void</span>
+    </span>{
+        <span class="hljs-variable">$storage</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">JsonStorage</span>(<span class="hljs-string">&#x27;/var/data/tasks.json&#x27;</span>);   <span class="hljs-comment">// ❌ καρφωτό</span>
+        <span class="hljs-variable">$mailer</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">SmtpMailer</span>(<span class="hljs-string">&#x27;smtp.gmail.com&#x27;</span>, <span class="hljs-string">&#x27;pass&#x27;</span>);    <span class="hljs-comment">// ❌ καρφωτό</span>
+        <span class="hljs-comment">// ...</span>
+        <span class="hljs-variable">$task</span>-&gt;completedAt = <span class="hljs-keyword">new</span> <span class="hljs-title class_">DateTimeImmutable</span>();          <span class="hljs-comment">// ❌ «τώρα» που δεν ελέγχεται</span>
+    }
+}
+</code></pre><p>Δεν αλλάζει storage, δεν γίνεται test (θα στέλνει πραγματικά emails!), και το «τώρα» δεν το ελέγχεις.</p>
+<h3>2. ✅ Dependency injection: «δώσε μου ό,τι χρειάζομαι»</h3>
+<pre><code class="hljs language-php"><span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">TaskService</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span>(<span class="hljs-params">
+        <span class="hljs-keyword">private</span> TaskStorage <span class="hljs-variable">$storage</span>,      <span class="hljs-comment">// interface</span>
+        <span class="hljs-keyword">private</span> Channel <span class="hljs-variable">$notifier</span>,         <span class="hljs-comment">// interface</span>
+        <span class="hljs-keyword">private</span> ClockInterface <span class="hljs-variable">$clock</span>,     <span class="hljs-comment">// PSR-20</span>
+    </span>) </span>{}
+}
+</code></pre><p>Αυτό είναι όλο: <strong>constructor injection</strong>, με interfaces. Η κλάση δεν ξέρει από πού έρχονται.</p>
+<h3>3. Composition root: ένα σημείο που «συναρμολογεί»</h3>
+<pre><code class="hljs language-php"><span class="hljs-comment">// bin/app.php</span>
+<span class="hljs-variable">$service</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TaskService</span>(
+    storage: <span class="hljs-keyword">new</span> <span class="hljs-title class_">JsonStorage</span>(<span class="hljs-keyword">__DIR__</span> . <span class="hljs-string">&#x27;/../var/tasks.json&#x27;</span>),
+    notifier: <span class="hljs-keyword">new</span> <span class="hljs-title class_">ConsoleChannel</span>(),
+    clock: <span class="hljs-keyword">new</span> <span class="hljs-title class_">SystemClock</span>(),
+);
+</code></pre><p>Στα tests: <code>new TaskService(new InMemoryStorage(), new FakeChannel(), new FrozenClock(&#39;2026-01-01&#39;))</code>.</p>
+<h3>4. Container: ο «συναρμολογητής» γίνεται αυτόματος</h3>
+<p>Όταν έχεις 50 κλάσεις, το χειροκίνητο <code>new</code> κουράζει. Το <strong>container</strong> (PSR-11) ξέρει πώς να φτιάξει την καθεμία:</p>
+<pre><code class="hljs language-php"><span class="hljs-class"><span class="hljs-keyword">interface</span> <span class="hljs-title">ContainerInterface</span>
+</span>{
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">get</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">mixed</span></span>;
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">has</span>(<span class="hljs-params"><span class="hljs-keyword">string</span> <span class="hljs-variable">$id</span></span>): <span class="hljs-title">bool</span></span>;
+}
+</code></pre><p>Το <strong>autowiring</strong> διαβάζει τους τύπους του constructor (με Reflection) και φτιάχνει μόνο του τις εξαρτήσεις. Έτσι δουλεύει το Symfony (εβδ. 6).</p>
+<h3>5. ❌ Anti-patterns</h3>
+<ul>
+<li><strong>Service locator</strong>: <code>$this-&gt;container-&gt;get(Mailer::class)</code> μέσα στην κλάση. Κρύβει τις εξαρτήσεις.</li>
+<li><strong>Static / global</strong>: <code>Mailer::send()</code>, <code>global $db</code>. Δεν αντικαθίστανται στα tests.</li>
+<li><strong>Πάρα πολλές εξαρτήσεις</strong> (πάνω από 5–6 στον constructor): η κλάση κάνει πολλά, χώρισέ τη (SOLID, εβδ. 4).</li>
+</ul>
+<p>✅ Ένας απλός κανόνας: το <code>new</code> επιτρέπεται για <strong>values</strong> (<code>Task</code>, <code>Money</code>, exceptions), όχι για <strong>services</strong> (storage, mailer, http client).</p>
+<h2>Άσκηση (40&#39;)</h2>
+<p>Στο <code>projects/task-tracker</code>:</p>
+<ol>
+<li><code>composer require psr/clock</code>. Φτιάξε <code>SystemClock implements ClockInterface</code> και <code>FrozenClock implements ClockInterface</code> (σταθερή ώρα).</li>
+<li><code>final class TaskService</code> με constructor injection (<code>TaskStorage</code>, <code>Channel</code>, <code>ClockInterface</code>) και μεθόδους <code>add(string $title, Priority $p): Task</code>, <code>complete(int $id): void</code>, <code>pending(): array</code>.</li>
+<li>Composition root στο <code>bin/app.php</code>, με named arguments.</li>
+<li>Δεύτερο «σενάριο» στο <code>bin/demo.php</code> με <code>InMemoryStorage</code> + <code>FrozenClock</code>: ίδιο service, άλλα κομμάτια.</li>
+<li>Γράψε έναν <strong>μίνι container</strong> (<code>src/Container.php</code>) με <code>set(string $id, Closure $factory)</code> και <code>get(string $id)</code> που κρατάει singletons.</li>
+<li>Ξαναγράψε το <code>bin/app.php</code> να χρησιμοποιεί τον container.</li>
+<li>Γράψε σε σχόλιο γιατί το <code>$container-&gt;get()</code> <strong>μέσα</strong> στο <code>TaskService</code> θα ήταν λάθος.</li>
+<li><strong>Bonus:</strong> autowiring με <code>ReflectionClass::getConstructor()-&gt;getParameters()</code>: αν δεν υπάρχει factory, φτιάξε την κλάση διαβάζοντας τους τύπους των παραμέτρων.</li>
+</ol>
+<h2>Κλείσιμο της μέρας</h2>
+<p>Τσέκαρε τη μέρα και κάνε <code>git add .</code>, <code>git commit -m &quot;Εβδ. 3 – Μέρα 5&quot;</code>, <code>git push</code>.</p>
+<div class="lesson-done"><label class="done-box" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="week03/day05/README.md"> Το ολοκλήρωσα</label></div></main>
+<footer class="bottom"><a href="../../week03/day04/index.html">← Προηγούμενη</a><span class="nav-mid"><a href="../../index.html">📋 Πρόγραμμα</a> · <a href="../../glossary.html">📖 Λεξικό</a></span><a href="../../week03/weekend/index.html">Επόμενη →</a></footer>
+</body>
+</html>
