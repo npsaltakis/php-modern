@@ -12,8 +12,8 @@
     del(k) { try { localStorage.removeItem(k); } catch {} },
   };
 
-  // Συγχρονίζονται: πρόοδος διαβάσματος, θέση, σημειώσεις, σελιδοδείκτες, επανάληψη (php-modern/…) και σκορ κουίζ (quiz:…)
-  const syncable = (k) => typeof k === "string" && !NEVER_SYNC.has(k) && (k.startsWith(`${SLUG}/`) || k.startsWith("quiz:"));
+  // Συγχρονίζονται: πρόοδος διαβάσματος, θέση, σημειώσεις, σελιδοδείκτες, επανάληψη (php-modern/…) και σκορ κουίζ αυτού του course (quiz:php-modern/…)
+  const syncable = (k) => typeof k === "string" && !NEVER_SYNC.has(k) && (k.startsWith(`${SLUG}/`) || k.startsWith(`quiz:${SLUG}/`));
 
   const meta = () => { try { return JSON.parse(raw.get(META)) || {}; } catch { return {}; } };
   const setMeta = (m) => raw.set(META, JSON.stringify(m));
