@@ -1,9 +1,12 @@
-// Φτιάχνει HTML σελίδες από τα .md, για να ανοίγουν στον browser.
-//   index.html                 ← από το PROGRAM.md (με την πρόοδο)
-//   weekXX/dayYY/index.html    ← από το README.md κάθε μέρας
-// Τρέξιμο: npm run site
+// Φτιάχνει HTML σελίδες από τα .md, για να ανοίγουν στον browser (ίδια λογική/UI με rn-learning, χωρίς PWA).
+//   index.html                 ← από το PROGRAM.md (με την πρόοδο, αναζήτηση, streak, readstats)
+//   weekXX/dayYY/index.html    ← από το README.md κάθε μέρας (με readbar, copy, quiz, platform.js)
+//   review/index.html          ← επανάληψη λαθών από κουίζ
+//   search-index.json          ← ευρετήριο αναζήτησης
+// Τρέξιμο: npm run site  (ή PLATFORM=1 node tools/build-site.mjs)
 import { readFile, writeFile, readdir, copyFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Marked } from "marked";
@@ -12,16 +15,9 @@ import hljs from "highlight.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// PLATFORM=1: build για την πλατφόρμα μαθημάτων (σερβίρεται από το /courses/php-modern/),
-// ίδιο συμβόλαιο με το rn-learning:
-//   - Καμία πρόοδος «ψημένη» στις σελίδες: όλα αξετσεκάριστα, την πρόοδο τη φέρνει ο browser.
-//   - Αντί για progress.js φορτώνει το platform.js της πλατφόρμας (PLATFORM_JS).
-//   - Γράφει course.json: εβδομάδες, μαθήματα, διαδρομές, κουίζ.
-// Χωρίς PLATFORM το αποτέλεσμα είναι ακριβώς όπως πριν (ddev / WAMP).
 const PLATFORM = process.env.PLATFORM === "1";
 const PLATFORM_JS = process.env.PLATFORM_JS || "/assets/platform.js";
-const progressScript = (rootRel) =>
-  PLATFORM ? `<script src="${PLATFORM_JS}" defer></script>\n` : `<script src="${rootRel}tools/progress.js" defer></script>\n`;
+const project = "php-modern";
 
 const marked = new Marked(
   markedHighlight({
@@ -44,9 +40,13 @@ const fixLinks = (html) =>
     return match;
   });
 
-// Checkbox «ολοκληρώθηκε» για ένα μάθημα (το χειρίζεται το tools/progress.js)
 const doneBox = (md, done, text = "") =>
   `<label class="done-box${done ? " is-done" : ""}" title="Ολοκληρώθηκε"><input type="checkbox" data-lesson="${md}"${done ? " checked" : ""}>${text}</label>`;
+
+// Κοινά σε κάθε σελίδα (χωρίς PWA — η πλατφόρμα θα είναι PWA)
+const common = (rootRel) => `<link rel="icon" href="${rootRel}tools/icons/icon.svg" type="image/svg+xml">
+<script src="${rootRel}tools/store.js"></script>
+${PLATFORM ? `<script src="${PLATFORM_JS}" defer></script>` : `<script src="${rootRel}tools/progress.js" defer></script>`}`;
 
 const page = ({ title, body, nav, rootRel, box }) => `<!doctype html>
 <html lang="el" data-root="${rootRel}">
@@ -55,21 +55,44 @@ const page = ({ title, body, nav, rootRel, box }) => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <link rel="stylesheet" href="${rootRel}tools/site.css">
+${common(rootRel)}
 <script src="${rootRel}tools/theme.js"></script>
-${progressScript(rootRel)}<script src="${rootRel}tools/copy.js" defer></script>
+<script src="${rootRel}tools/readbar.js"></script>
+<script src="${rootRel}tools/copy.js" defer></script>
 <script src="${rootRel}tools/quiz.js" defer></script>
 </head>
 <body>
 <header class="top">${nav}</header>
 <main>${body}<div class="lesson-done">${box}</div></main>
 <footer class="bottom">${nav}</footer>
+<p class="copyright">© 2026 - 2027 Webtechsolutions.gr</p>
 </body>
 </html>
 `;
 
+// Cache busting: κάθε tools/*.css|js παίρνει ?v=<hash>
+const assetHash = new Map();
+const hashOf = async (name) => {
+  if (!assetHash.has(name)) {
+    const file = path.join(root, "tools", name);
+    const text = existsSync(file) ? (await readFile(file, "utf8")).split("\r\n").join("\n") : "";
+    const h = text ? createHash("sha256").update(text).digest("hex").slice(0, 10) : "";
+    assetHash.set(name, h);
+  }
+  return assetHash.get(name);
+};
+const bust = async (html) => {
+  const names = [...new Set([...html.matchAll(/tools\/([\w.-]+\.(?:css|js))"/g)].map((m) => m[1]))];
+  for (const n of names) {
+    const h = await hashOf(n);
+    if (h) html = html.replaceAll(`tools/${n}"`, `tools/${n}?v=${h}"`);
+  }
+  return html;
+};
+const writeHtml = async (file, html) => writeFile(file, await bust(html));
+
 const titleOf = (md) => (md.match(/^#\s+(.+)$/m)?.[1] ?? "Μάθημα").replace(/`/g, "");
 
-// Χρώματα για τον κώδικα (αντίγραφο, ώστε οι σελίδες να δουλεύουν και χωρίς npm install)
 await copyFile(path.join(root, "node_modules/highlight.js/styles/github-dark.css"), path.join(root, "tools/hljs.css"));
 
 // ───────────── Το PROGRAM.md: εβδομάδες, μέρες και τι έχει τσεκαριστεί ─────────────
@@ -92,11 +115,9 @@ for (const line of program.split(/\r?\n/)) {
     weeks.at(-1).items.push({ done: it[1] !== " ", label: it[2], md: it[3], href, exists: existsSync(path.join(root, it[3])) });
   }
 }
-// Στην πλατφόρμα η πρόοδος είναι ανά χρήστη: τα [x] του PROGRAM.md δεν μπαίνουν στις σελίδες.
 if (PLATFORM) for (const i of weeks.flatMap((w) => [...w.items, ...(w.quiz ? [w.quiz] : [])])) i.done = false;
 const doneByMd = new Map(weeks.flatMap((w) => [...w.items, ...(w.quiz ? [w.quiz] : [])].map((i) => [i.md, i.done])));
 
-// Όλες οι μέρες με τη σειρά
 const days = [];
 for (const week of (await readdir(root)).filter((d) => /^week\d\d$/.test(d)).sort()) {
   const subs = (await readdir(path.join(root, week))).filter((d) => /^(day\d\d|weekend)$/.test(d)).sort();
@@ -108,12 +129,7 @@ for (const week of (await readdir(root)).filter((d) => /^week\d\d$/.test(d)).sor
   if (existsSync(quizMd)) days.push({ dir: `${week}/quiz`, md: quizMd, quiz: week });
 }
 
-// ───────────── Κουίζ εβδομάδας: weekXX/QUIZ.md → weekXX/quiz/index.html ─────────────
-// Μορφή:  ## Ερώτηση   (προαιρετικά κείμενο/κώδικας από κάτω)
-//         - [ ] λάθος απάντηση
-//         - [x] σωστή απάντηση
-//         > εξήγηση
-const project = path.basename(root);
+// ───────────── Κουίζ εβδομάδας + Επανάληψη λαθών ─────────────
 const parseQuiz = (text, file) => {
   const qs = [];
   let q = null;
@@ -136,6 +152,7 @@ const parseQuiz = (text, file) => {
   }
   return qs;
 };
+const reviewItems = [];
 const quizBody = async (text, week, file) => {
   const qs = parseQuiz(text, file);
   const title = text.match(/^#\s+(.+)$/m)?.[1] ?? "Κουίζ";
@@ -143,14 +160,17 @@ const quizBody = async (text, week, file) => {
   for (const q of qs) {
     const tf = q.opts.length === 2 && q.opts.every((o) => /^(Σωστό|Λάθος)$/.test(o.text));
     const body = q.body.join("\n").trim();
-    // Σταθερό «ανακάτεμα» (ίδια σειρά σε κάθε build), για να μην είναι η σωστή πάντα στην ίδια θέση
     let seed = [...q.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
     const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32);
     const order = tf ? q.opts : q.opts.map((o) => [rnd(), o]).sort((a, b) => a[0] - b[0]).map(([, o]) => o);
     const opts = order
       .map((o) => `<button type="button" class="opt"${o.ok ? ' data-ok="1"' : ""}>${marked.parseInline(o.text)}</button>`)
       .join("");
-    items.push(`<li class="q"><div class="q-title"><span class="q-tag">${tf ? "Σ/Λ" : "Πολλαπλής"}</span> ${marked.parseInline(q.title)}</div>${body ? await marked.parse(body) : ""}<div class="opts${tf ? " tf" : ""}">${opts}</div><div class="expl" hidden>${await marked.parse(q.expl.join("\n").trim() || "")}</div></li>`);
+    const qid = `${week}-${createHash("sha256").update(`${q.title}\n${body}`).digest("hex").slice(0, 10)}`;
+    const inner = `${body ? await marked.parse(body) : ""}<div class="opts${tf ? " tf" : ""}">${opts}</div><div class="expl" hidden>${await marked.parse(q.expl.join("\n").trim() || "")}</div>`;
+    const tag = `<span class="q-tag">${tf ? "Σ/Λ" : "Πολλαπλής"}</span>`;
+    items.push(`<li class="q" data-qid="${qid}"><div class="q-title">${tag} ${marked.parseInline(q.title)}</div>${inner}</li>`);
+    reviewItems.push(`<li class="q" data-qid="${qid}"><div class="q-title"><span class="q-tag">Εβδ. ${Number(week.slice(4))}</span> ${marked.parseInline(q.title)}</div>${inner}</li>`);
   }
   return {
     title,
@@ -179,7 +199,7 @@ for (const [i, day] of days.entries()) {
     const qMd = `${day.quiz}/QUIZ.md`;
     const qDone = doneByMd.get(qMd) ?? false;
     const result = `<div class="quiz-result" hidden></div>` + (doneByMd.has(qMd) ? doneBox(qMd, qDone, qDone ? " Ολοκληρώθηκε ✅" : " Το ολοκλήρωσα") : "");
-    await writeFile(path.join(root, day.dir, "index.html"), page({ title: qz.title.replace(/`/g, ""), body: fixLinks(qz.html), nav, rootRel, box: result }));
+    await writeHtml(path.join(root, day.dir, "index.html"), page({ title: qz.title.replace(/`/g, ""), body: fixLinks(qz.html), nav, rootRel, box: result }));
     quizCount++;
     continue;
   }
@@ -187,8 +207,45 @@ for (const [i, day] of days.entries()) {
   const mdRel = `${day.dir}/README.md`;
   const isDone = doneByMd.get(mdRel) ?? false;
   const box = doneByMd.has(mdRel) ? doneBox(mdRel, isDone, isDone ? " Ολοκληρώθηκε ✅" : " Το ολοκλήρωσα") : "";
-  await writeFile(path.join(root, day.dir, "index.html"), page({ title: titleOf(text), body, nav, rootRel, box }));
+  await writeHtml(path.join(root, day.dir, "index.html"), page({ title: titleOf(text), body, nav, rootRel, box }));
   count++;
+}
+
+// ───────────── Επανάληψη λαθών: review/index.html ─────────────
+{
+  const rootRel = "../";
+  const nav = `<a href="${rootRel}index.html">← Πρόγραμμα</a><span class="nav-mid"><a href="${rootRel}glossary.html">📖 Λεξικό</a></span><span></span>`;
+  const body = `<h1>🔁 Επανάληψη λαθών</h1>
+<p class="muted" id="review-info">Εδώ μαζεύονται οι ερωτήσεις των κουίζ που απάντησες λάθος. Όταν απαντήσεις μία σωστά, φεύγει από τη λίστα.</p>
+<div class="quiz-result" hidden></div>
+<ol class="quiz" data-quiz="${project}/review" data-review>${reviewItems.join("\n")}</ol>`;
+  await mkdir(path.join(root, "review"), { recursive: true });
+  await writeHtml(path.join(root, "review", "index.html"), page({ title: "Επανάληψη λαθών", body, nav, rootRel, box: "" }));
+}
+
+// ───────────── Αναζήτηση: search-index.json ─────────────
+{
+  const plain = (md) =>
+    md
+      .replace(/^```.*$/gm, " ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, " ")
+      .replace(/[#*_`>|]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const labelByMd = new Map(weeks.flatMap((w) => w.items.map((i) => [i.md, { label: i.label.replace(/`/g, ""), week: w.n }])));
+  const docs = [];
+  for (const day of days) {
+    if (day.quiz) continue;
+    const md = `${day.dir}/README.md`;
+    const text = await readFile(day.md, "utf8");
+    const info = labelByMd.get(md);
+    docs.push({ u: `${day.dir}/index.html`, t: info?.label ?? titleOf(text), w: info?.week ?? Number(day.dir.slice(4, 6)), x: plain(text) });
+  }
+  await writeFile(path.join(root, "search-index.json"), JSON.stringify(docs));
+  console.log(`🔎 Αναζήτηση: ${docs.length} σελίδες`);
 }
 
 // ───────────── Αρχική: dashboard με την πορεία ─────────────
@@ -200,7 +257,6 @@ const next = all.find((i) => !i.done);
 const currentWeek = next?.week ?? weeks.at(-1)?.n ?? 1;
 const doneWeeks = weeks.filter((w) => w.items.length && w.items.every((i) => i.done)).length;
 
-// Φάσεις του προγράμματος
 const phases = [
   { name: "PHP 8.0 – 8.1", from: 1, to: 1, icon: "🐘" },
   { name: "PHP 8.2 – 8.6", from: 2, to: 2, icon: "✨" },
@@ -211,7 +267,6 @@ const phases = [
 ];
 const inRange = (p) => all.filter((i) => i.week >= p.from && i.week <= p.to);
 
-// Εκτίμηση τέλους: 6 μαθήματα την εβδομάδα
 const weeksLeft = Math.ceil((total - done) / 6);
 const finish = new Date(Date.now() + weeksLeft * 7 * 24 * 3600 * 1000);
 const fmtDate = (d) => d.toLocaleDateString("el-GR", { day: "numeric", month: "long", year: "numeric" });
@@ -234,9 +289,10 @@ const hero = next
     <h2>${inline(next.label)}</h2>
     <p class="muted">${inline(weeks.find((w) => w.n === next.week).title)}</p>
     ${next.exists ? `<a class="btn" href="${next.href}">▶ Συνέχισε το μάθημα</a>` : `<span class="btn disabled">Το μάθημα γράφεται…</span>`}
+    <div class="streak" id="streak" hidden></div>
   </div>
 </section>`
-  : `<section class="hero">${ring}<div class="hero-text"><h2>🎉 Τελείωσες όλο το πρόγραμμα!</h2></div></section>`;
+  : `<section class="hero">${ring}<div class="hero-text"><h2>🎉 Τελείωσες όλο το πρόγραμμα!</h2><div class="streak" id="streak" hidden></div></div></section>`;
 
 const stats = `<section class="stats">
   <div class="stat"><b>${done}</b><span>μαθήματα έγιναν</span></div>
@@ -277,7 +333,7 @@ const weekCard = (w) => {
       const cls = i.done ? "done" : next && i.href === next.href ? "now" : "";
       const mark = doneBox(i.md, i.done) + (cls === "now" ? " ▶️" : "");
       const label = inline(i.label);
-      return `<li class="${cls}">${mark} ${i.exists ? `<a href="${i.href}">${label}</a>` : `<span class="muted">${label}</span>`}</li>`;
+      return `<li class="${cls}">${mark} ${i.exists ? `<a href="${i.href}">${label}</a> <span class="read-pct" data-read="${i.href}"></span>` : `<span class="muted">${label}</span>`}</li>`;
     })
     .join("");
   const wk = `week${String(w.n).padStart(2, "0")}`;
@@ -306,33 +362,41 @@ const dashboard = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Σύγχρονη PHP · Η πορεία μου</title>
 <link rel="stylesheet" href="tools/site.css">
+${common("")}
 <script src="tools/theme.js"></script>
 <link rel="stylesheet" href="tools/dashboard.css">
-${progressScript("")}<script src="tools/quiz.js" defer></script>
+<script src="tools/quiz.js" defer></script>
+<script src="tools/readstats.js" defer></script>
+<script src="tools/search.js" defer></script>
+<script src="tools/streak.js" defer></script>
 </head>
 <body class="dash">
 <header class="dash-head">
-  <h1>🐘 Σύγχρονη PHP · Η πορεία μου</h1>
-  <p class="muted">1 ώρα τη μέρα · ${weeks.length} εβδομάδες · ενημερώθηκε ${fmtDate(new Date())} · <a href="glossary.html">📖 Λεξικό όρων</a></p>
+  <h1><img class="brand-logo" src="tools/icons/icon.svg" alt="" width="40" height="40"> Σύγχρονη PHP · Η πορεία μου</h1>
+  <p class="muted">1 ώρα τη μέρα · ${weeks.length} εβδομάδες · ενημερώθηκε ${fmtDate(new Date())} · <a href="glossary.html">📖 Λεξικό όρων</a> · <a href="review/index.html" data-review-link>🔁 Επανάληψη λαθών <span data-review-count></span></a></p>
 </header>
 ${hero}
+<section class="search" role="search">
+  <input id="site-search" type="search" placeholder="🔎 Αναζήτηση σε όλα τα μαθήματα… (π.χ. match, readonly, enum, SOLID, Symfony)" autocomplete="off" aria-label="Αναζήτηση σε όλα τα μαθήματα">
+  <p id="search-status" class="muted" aria-live="polite"></p>
+  <ol id="search-results"></ol>
+</section>
 ${stats}
 ${timeline}
 ${weeksHtml}
-${PLATFORM ? "" : `<footer class="dash-foot muted">Τσέκαρε τα κουτάκια μέσω ddev (<code>https://php-modern.ddev.site</code>). Χωρίς ddev: άλλαξε το <code>[ ]</code> σε <code>[x]</code> στο <code>PROGRAM.md</code> και τρέξε <code>npm run site</code>.</footer>`}
+<footer class="dash-foot muted">© 2026 - 2027 Webtechsolutions.gr</footer>
 </body>
 </html>
 `;
-await writeFile(path.join(root, "index.html"), dashboard);
+await writeHtml(path.join(root, "index.html"), dashboard);
 
 // ───────────── course.json (μόνο με PLATFORM=1) ─────────────
-// Η πρόοδος δένεται με το path (π.χ. week01/day01/README.md): ΜΗΝ μετονομάζεις φακέλους με πρόοδο.
-//   lesson: true → μετράει στο ποσοστό (οι μέρες) · lesson: false → κουίζ
 if (PLATFORM) {
   const course = {
     schema: 1,
-    slug: "php-modern",
+    slug: project,
     title: "Σύγχρονη PHP · Η πορεία μου",
+    icon: "tools/icons/icon.svg",
     lessons: total,
     lessonsPerWeek: 6,
     phases,
@@ -362,8 +426,8 @@ for (const line of glossaryMd.split(/\r?\n/)) {
   if (t && cats.length) { term = { name: t[1].trim(), body: [] }; cats.at(-1).terms.push(term); continue; }
   if (term) term.body.push(line);
 }
-const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const slug = (s) => norm(s).replace(/[^a-z0-9Ͱ-Ͽ]+/g, "-").replace(/^-|-$/g, "");
+const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const slug = (s) => norm(s).replace(/[^a-z0-9\u0370-\u03ff]+/g, "-").replace(/^-|-$/g, "");
 const termCount = cats.reduce((n, c) => n + c.terms.length, 0);
 
 const catHtml = [];
@@ -383,8 +447,9 @@ const glossary = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Λεξικό όρων · PHP</title>
+<title>Λεξικό όρων · Σύγχρονη PHP</title>
 <link rel="stylesheet" href="tools/site.css">
+${common("")}
 <script src="tools/theme.js"></script>
 <link rel="stylesheet" href="tools/glossary.css">
 </head>
@@ -392,12 +457,13 @@ const glossary = `<!doctype html>
 <header class="top"><a href="index.html">← Πρόγραμμα</a><span>📖 Λεξικό</span><span></span></header>
 <main class="glossary">
   <h1>📖 Λεξικό όρων</h1>
-  <input id="q" type="search" placeholder="Αναζήτηση… (π.χ. match, readonly, enum, SOLID)" autofocus autocomplete="off">
+  <input id="q" type="search" placeholder="Αναζήτηση… (π.χ. match, readonly, enum, SOLID)" aria-label="Αναζήτηση στο λεξικό" autofocus autocomplete="off">
   <nav class="chips">${cats.map((c) => `<a href="#${slug(c.name)}">${c.name}</a>`).join("")}</nav>
   <p id="count" class="muted">${termCount} όροι</p>
   ${catHtml.join("\n")}
   <p id="empty" class="muted" hidden>Δεν βρέθηκε τίποτα. Ρώτα με και το προσθέτουμε!</p>
 </main>
+<p class="copyright">© 2026 - 2027 Webtechsolutions.gr</p>
 <script>
 const norm = (s) => s.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
 const q = document.getElementById("q");
@@ -425,7 +491,7 @@ document.addEventListener("keydown", (e) => {
 </body>
 </html>
 `;
-await writeFile(path.join(root, "glossary.html"), glossary);
+await writeHtml(path.join(root, "glossary.html"), glossary);
 
 console.log(`📖 Λεξικό: ${termCount} όροι`);
 console.log(`📝 Κουίζ: ${quizCount}`);

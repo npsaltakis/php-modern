@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Λεξικό όρων · PHP</title>
-<link rel="stylesheet" href="tools/site.css">
-<script src="tools/theme.js"></script>
-<link rel="stylesheet" href="tools/glossary.css">
+<title>Λεξικό όρων · Σύγχρονη PHP</title>
+<link rel="stylesheet" href="tools/site.css?v=31b0ec0c0f">
+<link rel="icon" href="tools/icons/icon.svg" type="image/svg+xml">
+<script src="tools/store.js?v=5f3fd6cb16"></script>
+<script src="/assets/platform.js" defer></script>
+<script src="tools/theme.js?v=27add60418"></script>
+<link rel="stylesheet" href="tools/glossary.css?v=f3fb677d72">
 </head>
 <body>
 <header class="top"><a href="index.html">← Πρόγραμμα</a><span>📖 Λεξικό</span><span></span></header>
 <main class="glossary">
   <h1>📖 Λεξικό όρων</h1>
-  <input id="q" type="search" placeholder="Αναζήτηση… (π.χ. match, readonly, enum, SOLID)" autofocus autocomplete="off">
+  <input id="q" type="search" placeholder="Αναζήτηση… (π.χ. match, readonly, enum, SOLID)" aria-label="Αναζήτηση στο λεξικό" autofocus autocomplete="off">
   <nav class="chips"><a href="#php-8-0-8-1">PHP 8.0 – 8.1</a><a href="#php-8-2-8-5">PHP 8.2 – 8.5</a><a href="#composer-δομη">Composer & δομή</a><a href="#καλες-πρακτικες">Καλές πρακτικές</a><a href="#web-βαση-ασφαλεια">Web, βάση, ασφάλεια</a><a href="#symfony">Symfony</a><a href="#εργαλεια">Εργαλεία</a></nav>
   <p id="count" class="muted">93 όροι</p>
   <section class="cat" id="php-8-0-8-1"><h2>PHP 8.0 – 8.1</h2><article class="term" id="declare-strict-types-1" data-search="`declare(strict_types=1)` πρωτη γραμμη καθε αρχειου. λαθος τυπος → `typeerror`, αντι για σιωπηλη μετατροπη.
@@ -445,6 +448,7 @@ $withvat = price(?, 0.24);
 </article></section>
   <p id="empty" class="muted" hidden>Δεν βρέθηκε τίποτα. Ρώτα με και το προσθέτουμε!</p>
 </main>
+<p class="copyright">© 2026 - 2027 Webtechsolutions.gr</p>
 <script>
 const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const q = document.getElementById("q");
