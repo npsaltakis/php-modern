@@ -12,6 +12,17 @@ import hljs from "highlight.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+// PLATFORM=1: build για την πλατφόρμα μαθημάτων (σερβίρεται από το /courses/php-modern/),
+// ίδιο συμβόλαιο με το rn-learning:
+//   - Καμία πρόοδος «ψημένη» στις σελίδες: όλα αξετσεκάριστα, την πρόοδο τη φέρνει ο browser.
+//   - Αντί για progress.js φορτώνει το platform.js της πλατφόρμας (PLATFORM_JS).
+//   - Γράφει course.json: εβδομάδες, μαθήματα, διαδρομές, κουίζ.
+// Χωρίς PLATFORM το αποτέλεσμα είναι ακριβώς όπως πριν (ddev / WAMP).
+const PLATFORM = process.env.PLATFORM === "1";
+const PLATFORM_JS = process.env.PLATFORM_JS || "/assets/platform.js";
+const progressScript = (rootRel) =>
+  PLATFORM ? `<script src="${PLATFORM_JS}" defer></script>\n` : `<script src="${rootRel}tools/progress.js" defer></script>\n`;
+
 const marked = new Marked(
   markedHighlight({
     emptyLangClass: "hljs",
@@ -45,8 +56,7 @@ const page = ({ title, body, nav, rootRel, box }) => `<!doctype html>
 <title>${title}</title>
 <link rel="stylesheet" href="${rootRel}tools/site.css">
 <script src="${rootRel}tools/theme.js"></script>
-<script src="${rootRel}tools/progress.js" defer></script>
-<script src="${rootRel}tools/copy.js" defer></script>
+${progressScript(rootRel)}<script src="${rootRel}tools/copy.js" defer></script>
 <script src="${rootRel}tools/quiz.js" defer></script>
 </head>
 <body>
@@ -82,6 +92,8 @@ for (const line of program.split(/\r?\n/)) {
     weeks.at(-1).items.push({ done: it[1] !== " ", label: it[2], md: it[3], href, exists: existsSync(path.join(root, it[3])) });
   }
 }
+// Στην πλατφόρμα η πρόοδος είναι ανά χρήστη: τα [x] του PROGRAM.md δεν μπαίνουν στις σελίδες.
+if (PLATFORM) for (const i of weeks.flatMap((w) => [...w.items, ...(w.quiz ? [w.quiz] : [])])) i.done = false;
 const doneByMd = new Map(weeks.flatMap((w) => [...w.items, ...(w.quiz ? [w.quiz] : [])].map((i) => [i.md, i.done])));
 
 // Όλες οι μέρες με τη σειρά
@@ -296,8 +308,7 @@ const dashboard = `<!doctype html>
 <link rel="stylesheet" href="tools/site.css">
 <script src="tools/theme.js"></script>
 <link rel="stylesheet" href="tools/dashboard.css">
-<script src="tools/progress.js" defer></script>
-<script src="tools/quiz.js" defer></script>
+${progressScript("")}<script src="tools/quiz.js" defer></script>
 </head>
 <body class="dash">
 <header class="dash-head">
@@ -308,11 +319,37 @@ ${hero}
 ${stats}
 ${timeline}
 ${weeksHtml}
-<footer class="dash-foot muted">Τσέκαρε τα κουτάκια μέσω ddev (<code>https://php-modern.ddev.site</code>). Χωρίς ddev: άλλαξε το <code>[ ]</code> σε <code>[x]</code> στο <code>PROGRAM.md</code> και τρέξε <code>npm run site</code>.</footer>
+${PLATFORM ? "" : `<footer class="dash-foot muted">Τσέκαρε τα κουτάκια μέσω ddev (<code>https://php-modern.ddev.site</code>). Χωρίς ddev: άλλαξε το <code>[ ]</code> σε <code>[x]</code> στο <code>PROGRAM.md</code> και τρέξε <code>npm run site</code>.</footer>`}
 </body>
 </html>
 `;
 await writeFile(path.join(root, "index.html"), dashboard);
+
+// ───────────── course.json (μόνο με PLATFORM=1) ─────────────
+// Η πρόοδος δένεται με το path (π.χ. week01/day01/README.md): ΜΗΝ μετονομάζεις φακέλους με πρόοδο.
+//   lesson: true → μετράει στο ποσοστό (οι μέρες) · lesson: false → κουίζ
+if (PLATFORM) {
+  const course = {
+    schema: 1,
+    slug: "php-modern",
+    title: "Σύγχρονη PHP · Η πορεία μου",
+    lessons: total,
+    lessonsPerWeek: 6,
+    phases,
+    weeks: weeks.map((w) => {
+      const wk = `week${String(w.n).padStart(2, "0")}`;
+      return {
+        n: w.n,
+        title: inline(w.title),
+        part: null,
+        items: w.items.map((i) => ({ path: i.md, label: inline(i.label), href: i.href, exists: i.exists, lesson: true })),
+        quiz: w.quiz && existsSync(path.join(root, wk, "QUIZ.md")) ? { path: w.quiz.md, href: `${wk}/quiz/index.html`, lesson: false } : null,
+      };
+    }),
+  };
+  await writeFile(path.join(root, "course.json"), JSON.stringify(course, null, 2) + "\n");
+  console.log(`🧩 course.json: ${total} μαθήματα, ${course.weeks.filter((w) => w.quiz).length} κουίζ`);
+}
 
 // ───────────── Λεξικό: glossary.html από το GLOSSARY.md, με αναζήτηση ─────────────
 const glossaryMd = await readFile(path.join(root, "GLOSSARY.md"), "utf8");
